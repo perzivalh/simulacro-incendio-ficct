@@ -1,31 +1,41 @@
 using UnityEngine;
 
+// Niebla global que representa el humo que respira el jugador.
+// Ampliado: la densidad sigue al humo real alrededor del jugador (SaludJugador.HumoActual),
+// así al agacharse por debajo de la capa la vista se aclara.
 public class HumoAmbiente : MonoBehaviour
 {
+    [SerializeField] Color colorHumo = new Color(0.22f, 0.21f, 0.2f);
+    [SerializeField] float densidadBase = 0.004f;
+    [SerializeField] float densidadMaxima = 0.22f;
 
-    [SerializeField] Color colorHumo = new Color(0.35f, 0.35f, 0.35f);
-    [SerializeField] float densidadMaxima = 0.06f;
-    [SerializeField] float segundosHastaMaximo = 30;
+    SaludJugador salud;
+    float densidad;
 
-    bool activo;
-
-    public void Activar()
+    void Start()
     {
-        activo = true;
+        salud = FindFirstObjectByType<SaludJugador>();
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = colorHumo;
-        RenderSettings.fogDensity = 0f;
+        RenderSettings.fogDensity = densidadBase;
+    }
+
+    // Compatibilidad con la escena de clase (evento del GestorEmergencia).
+    public void Activar()
+    {
+        RenderSettings.fog = true;
     }
 
     void Update()
     {
-        if (!activo)
+        float objetivo = densidadBase;
+        if (salud != null)
         {
-            return;
+            objetivo = Mathf.Lerp(densidadBase, densidadMaxima, salud.HumoActual * salud.HumoActual);
         }
-
-        float paso = densidadMaxima / segundosHastaMaximo * Time.deltaTime;
-        RenderSettings.fogDensity = Mathf.MoveTowards(RenderSettings.fogDensity, densidadMaxima, paso);
+        densidad = Mathf.Lerp(densidad, objetivo, Time.deltaTime * 2f);
+        RenderSettings.fogDensity = densidad;
+        RenderSettings.fogColor = colorHumo;
     }
 }

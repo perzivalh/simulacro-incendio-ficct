@@ -1,107 +1,109 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
- 
-// La vida del jugador. Si toca el fuego se prende: pierde vida poco a poco,
-// la pantalla se pone roja y ve llamas. Si la vida llega a 0, pierde.
+
+// La vida del jugador. Ampliada para el parcial:
+// - Fuego: si lo toca se prende y pierde vida un rato (como en clase).
+// - Humo: cada capa de humo le resta vida por segundo; de pie pierde mucho más que agachado.
+// - Si llega a 0, el simulacro termina en fracaso.
 public class SaludJugador : MonoBehaviour
 {
     [Header("Vida")]
     [SerializeField] float vidaMaxima = 100f;
-    [SerializeField] float danoPorSegundo = 20f;
-    [SerializeField] float segundosEnLlamas = 2f;   // sigue ardiendo un rato después de salir del fuego
- 
+    [SerializeField] float danoPorSegundo = 20f;     // por fuego
+    [SerializeField] float segundosEnLlamas = 2f;    // sigue ardiendo un rato después de salir del fuego
+    [SerializeField] float regeneracion = 1.5f;      // por segundo, fuera de peligro
+
     [Header("Referencias")]
     [SerializeField] ControladorPrimeraPersona controlador;
-    [SerializeField] Slider barraVida;
-    [SerializeField] Image pantallaRoja;
-    [SerializeField] ParticleSystem llamasEnVista;
     [SerializeField] AudioSource sonidoQuemadura;
-    [SerializeField] GameObject mensajeFinal;
- 
+    [SerializeField] AudioSource sonidoTos;
+
     float vida;
-    float tiempoEnLlamas;   // segundos que le quedan ardiendo
-    bool derrotado;
- 
-    void Start()
+    float tiempoEnLlamas;
+    float danoHumoEsteCuadro;
+    float ultimoPeligro;
+
+    public float Vida => vida;
+    public float VidaMaxima => vidaMaxima;
+    public bool Ardiendo => tiempoEnLlamas > 0f;
+    public float HumoActual { get; private set; }   // 0..1 para el efecto visual
+    public bool Derrotado { get; private set; }
+
+    void Awake()
     {
         vida = vidaMaxima;
-        barraVida.maxValue = vidaMaxima;
-        barraVida.value = vida;
-        mensajeFinal.SetActive(false);
+        if (controlador == null) controlador = GetComponent<ControladorPrimeraPersona>();
+        if (sonidoTos != null && sonidoTos.clip == null) sonidoTos.clip = SintetizadorAudio.Tos();
     }
- 
+
     // La llama el fuego en cada cuadro mientras el jugador lo toca.
     public void Prender()
     {
         tiempoEnLlamas = segundosEnLlamas;
     }
- 
-    void Update()
+
+    // La llaman las capas de humo: dps ya calculado según si está de pie o agachado.
+    public void RecibirHumo(float danoPorSegundoHumo, float densidad)
     {
-        if (derrotado)
+        danoHumoEsteCuadro = Mathf.Max(danoHumoEsteCuadro, danoPorSegundoHumo);
+        HumoActual = Mathf.Max(HumoActual, densidad);
+    }
+
+    void LateUpdate()
+    {
+        if (Derrotado || GestorSimulacro.I == null || GestorSimulacro.I.Estado == EstadoSimulacro.Terminado)
         {
-            // Con R se vuelve a cargar la escena desde el principio.
-            if (Keyboard.current.rKey.wasPressedThisFrame)
-            {
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-            }
+            danoHumoEsteCuadro = 0f;
             return;
         }
- 
-        bool ardiendo = tiempoEnLlamas > 0f;
-        if (ardiendo)
+
+        float dano = danoHumoEsteCuadro;
+        if (Ardiendo)
         {
             tiempoEnLlamas -= Time.deltaTime;
+            dano += danoPorSegundo;
+        }
+
+        if (dano > 0f)
+        {
             // Time.deltaTime son los segundos desde el cuadro anterior:
-            // multiplicar por él hace que se pierda danoPorSegundo en cada segundo.
-            vida -= danoPorSegundo * Time.deltaTime;
-            barraVida.value = vida;
+            // multiplicar por él hace que se pierda "dano" en cada segundo.
+            vida -= dano * Time.deltaTime;
+            ultimoPeligro = Time.time;
             if (vida <= 0f)
             {
                 Perder();
-                return;
             }
         }
- 
-        MostrarQuemadura(ardiendo);
+        else if (Time.time - ultimoPeligro > 4f)
+        {
+            vida = Mathf.Min(vidaMaxima, vida + regeneracion * Time.deltaTime);
+        }
+
+        ActualizarSonidos(danoHumoEsteCuadro > 0f);
+        HumoActual = Mathf.MoveTowards(HumoActual, 0f, Time.deltaTime * 0.5f);
+        danoHumoEsteCuadro = 0f;
     }
- 
-    void MostrarQuemadura(bool ardiendo)
+
+    void ActualizarSonidos(bool enHumo)
     {
-        // Cuanta menos vida, más roja la pantalla. Mientras arde, además titila.
-        float alfa = (1f - vida / vidaMaxima) * 0.5f;
-        if (ardiendo)
+        if (sonidoQuemadura != null)
         {
-            alfa += 0.15f + Mathf.PingPong(Time.time * 2f, 0.15f);
+            if (Ardiendo && !sonidoQuemadura.isPlaying) sonidoQuemadura.Play();
+            else if (!Ardiendo && sonidoQuemadura.isPlaying) sonidoQuemadura.Stop();
         }
-        Color color = pantallaRoja.color;
-        color.a = alfa;
-        pantallaRoja.color = color;
- 
-        // Enciende o apaga las llamas y el sonido solo cuando cambia el estado.
-        if (ardiendo && !llamasEnVista.isPlaying)
+        if (sonidoTos != null && enHumo && !sonidoTos.isPlaying && Random.value < 0.01f)
         {
-            llamasEnVista.Play();
-            sonidoQuemadura.Play();
-        }
-        else if (!ardiendo && llamasEnVista.isPlaying)
-        {
-            llamasEnVista.Stop();
-            sonidoQuemadura.Stop();
+            sonidoTos.pitch = Random.Range(0.9f, 1.15f);
+            sonidoTos.Play();
         }
     }
- 
+
     void Perder()
     {
-        derrotado = true;
+        Derrotado = true;
         vida = 0f;
-        barraVida.value = 0f;
-        controlador.enabled = false;   // ya no se mueve, y su OnDisable libera el ratón
-        llamasEnVista.Stop();
-        sonidoQuemadura.Stop();
-        mensajeFinal.SetActive(true);
-        Debug.Log("El jugador se quemó.");
+        if (sonidoQuemadura != null) sonidoQuemadura.Stop();
+        Debug.Log("El jugador no sobrevivió.");
+        GestorSimulacro.I.Terminar(false, Ardiendo ? "Te alcanzaron las llamas." : "Inhalaste demasiado humo. Recordá: agachado se respira mejor.");
     }
 }
