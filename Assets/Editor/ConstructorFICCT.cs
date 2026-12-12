@@ -559,7 +559,7 @@ public static class ConstructorFICCT
                     CajaMM("CieloRaso", tp, new Vector3(XESC + 6f, Y(k) - LOSA - 0.02f, 10.8f), new Vector3(42, Y(k) - LOSA, Z1 - 0.1f), "CieloRaso", false);
                 }
                 // Banda de hormigón en fachada (marca cada losa)
-                float yb0 = Y(k) - 0.42f, yb1 = Y(k) + 0.08f;
+                float yb0 = Y(k) - 0.42f, yb1 = k == 1 ? Y(k) - 0.01f : Y(k) + 0.08f;   // en P1 queda al ras de la terraza
                 CajaMM("Banda", tp, new Vector3(-0.35f, yb0, -0.35f), new Vector3(X1 + 0.35f, yb1, -0.05f), "Revoque");
                 CajaMM("Banda", tp, new Vector3(-0.35f, yb0, Z1 + 0.05f), new Vector3(X1 + 0.35f, yb1, Z1 + 0.35f), "Revoque");
                 CajaMM("Banda", tp, new Vector3(-0.35f, yb0, -0.05f), new Vector3(-0.05f, yb1, Z1 + 0.05f), "Revoque");
@@ -716,7 +716,12 @@ public static class ConstructorFICCT
         foreach (float x in DivNorte) if (x > 0f) MuroZ(tp, "Division", x, ZCn + 0.1f, Z1 - 0.1f, y, alto, PARED, "Pintura");
 
         // Marcos de puertas
-        foreach (Hueco h in hs) Marco(tp, true, ZCs, h.a, h.b, y);
+        foreach (Hueco h in hs)
+        {
+            if (k <= 1 && h.b <= 8.01f) continue;          // sin pared en la esquina hueca
+            if (h.a > 8.6f && h.b < 10.4f) continue;       // la puerta del ascensor tiene su propio marco
+            Marco(tp, true, ZCs, h.a, h.b, y);
+        }
         foreach (Hueco h in hn) if (h.b - h.a < 2f) Marco(tp, true, ZCn, h.a, h.b, y);
     }
 
@@ -893,6 +898,9 @@ public static class ConstructorFICCT
         // Piso del porche y losa de la terraza (todo el ancho de la punta)
         CajaMM("Piso porche", tf, new Vector3(xf, -0.02f, 0.05f), new Vector3(0.05f, 0.01f, Z1 - 0.05f), "Granito", false);
         CajaMM("Terraza", tf, new Vector3(xf, Y(1) - LOSA, 0.05f), new Vector3(0.05f, Y(1), Z1 - 0.05f), "Ceramica");
+        // Piso continuo de la esquina hueca (tapa las juntas entre losas: sin "escalones" falsos)
+        CajaMM("Piso continuo terraza", tf, new Vector3(xf + 0.02f, Y(1) + 0.002f, -0.02f), new Vector3(XESC - 0.02f, Y(1) + 0.012f, Z1 - 0.02f), "Ceramica", false);
+        CajaMM("Piso continuo recepcion", tf, new Vector3(xf + 0.02f, 0.012f, 0.03f), new Vector3(7.95f, 0.022f, Z1 - 0.02f), "Granito", false);
         CajaMM("Borde terraza", tf, new Vector3(xf - 0.12f, Y(1) - 0.5f, 0f), new Vector3(xf + 0.05f, Y(1) + 0.08f, Z1), "Revoque");
         CajaMM("Cielo porche", tf, new Vector3(xf, Y(1) - LOSA - 0.03f, 0.05f), new Vector3(0f, Y(1) - LOSA, Z1 - 0.05f), "Revoque", false);
         // Baranda de la terraza: pasamanos de madera y barrotes oscuros, de lado a lado
@@ -924,7 +932,12 @@ public static class ConstructorFICCT
         // Recepción honda con varias filas de asientos sin respaldo
         for (int fila = 0; fila < 4; fila++)
             foreach (float zc in new[] { 1.6f, 4.0f })
-                Caja("Banco sin respaldo", tf, new Vector3(1.4f + fila * 1.6f, 0.23f, zc), new Vector3(0.42f, 0.45f, 1.9f), "MaderaClara");
+            {
+                float xb = 1.4f + fila * 1.6f;
+                Caja("Banco sin respaldo", tf, new Vector3(xb, 0.44f, zc), new Vector3(0.45f, 0.07f, 1.9f), "MaderaClara");
+                foreach (float dz in new[] { -0.75f, 0.75f })
+                    Caja("Pata banco", tf, new Vector3(xb, 0.21f, zc + dz), new Vector3(0.38f, 0.4f, 0.08f), "MetalOscuro");
+            }
         foreach (float za in new[] { 12.6f, 14.4f })
         {
             CajaMM("Aire ingreso", tf, new Vector3(-0.75f, 2.3f, za - 0.45f), new Vector3(-0.3f, 2.85f, za + 0.45f), "AireExterior", false);
@@ -1148,11 +1161,12 @@ public static class ConstructorFICCT
         }
         for (float x = 7f; x < 44f; x += 12f)
         {
+            if (k <= 1 && x < XESC) continue;   // esquina hueca: no hay pared
             Caja("Mural", tpa, new Vector3(x, y + 1.6f, ZCn - 0.12f), new Vector3(1.4f, 0.9f, 0.03f), "Corcho", false);
             Primitiva(PrimitiveType.Cylinder, "Basurero", tpa, new Vector3(x + 1.4f, y + 0.35f, ZCn - 0.3f), new Vector3(0.35f, 0.35f, 0.35f), "BanderaVerde");
         }
         // Gabinetes de extintor decorativos cerca de cada escalera
-        Caja("Gabinete", tpa, new Vector3(7f, y + 1.1f, ZCn - 0.14f), new Vector3(0.5f, 0.7f, 0.08f), "RojoExtintor", false);
+        if (k >= 2) Caja("Gabinete", tpa, new Vector3(7f, y + 1.1f, ZCn - 0.14f), new Vector3(0.5f, 0.7f, 0.08f), "RojoExtintor", false);
         Caja("Gabinete", tpa, new Vector3(41f, y + 1.1f, ZCn - 0.14f), new Vector3(0.5f, 0.7f, 0.08f), "RojoExtintor", false);
     }
 
@@ -1400,7 +1414,7 @@ public static class ConstructorFICCT
                 plafones.Add(Caja("Plafon", tp, new Vector3(x, techo - 0.04f, 8f), new Vector3(0.6f, 0.04f, 1.2f), "Plafon", false).GetComponent<Renderer>());
             }
             // Escaleras (luz normal)
-            lucesNormales.Add(Luz(tp, "Luz escalera", new Vector3(3f, techo - 0.4f, 15f), calida, 1.8f, 7f));
+            lucesNormales.Add(Luz(tp, "Luz escalera", new Vector3(XESC + 3f, techo - 0.4f, 15f), calida, 1.8f, 7f));
             lucesNormales.Add(Luz(tp, "Luz escalera", new Vector3(45f, techo - 0.4f, 15f), calida, 1.8f, 7f));
 
             // Luces de emergencia (bloques autónomos blancos sobre accesos de escalera y a mitad del pasillo)
@@ -1474,8 +1488,11 @@ public static class ConstructorFICCT
         tmp.fontStyle = FontStyles.Bold;
         tmp.color = Color.white;
         tmp.alignment = TextAlignmentOptions.Center;
-        tmp.textWrappingMode = TextWrappingModes.Normal;
-        tmp.rectTransform.sizeDelta = new Vector2(0.52f, 0.34f);
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = 0.5f;
+        tmp.fontSizeMax = texto.Length > 8 ? 1.0f : 1.6f;
+        tmp.rectTransform.sizeDelta = new Vector2(0.56f, 0.34f);
 
         SenalSalida s = g.AddComponent<SenalSalida>();
         s.panel = r;
@@ -1499,6 +1516,7 @@ public static class ConstructorFICCT
                 Senal(new Vector3(40f, y, ZCn - 0.13f), Vector3.back, Vector3.right, false, "SALIDA DE EMERGENCIA");
                 Senal(new Vector3(36f, y, ZCs + 0.13f), Vector3.forward, Vector3.right, false, "SALIDA DE EMERGENCIA");
                 Senal(new Vector3(5f, 3.0f, 8f), Vector3.right, Vector3.left, true, "SALIDA");
+                Senal(new Vector3(4.94f, 3.0f, 8f), Vector3.left, Vector3.left, true, "SALIDA");
                 Senal(new Vector3(47.85f, 2.75f, 8f), Vector3.left, Vector3.right, false, "SALIDA DE EMERGENCIA");
                 Senal(new Vector3(20f, y, ZCn - 0.13f), Vector3.back, Vector3.left, true);
             }
@@ -1573,6 +1591,42 @@ public static class ConstructorFICCT
         asc.zonaCabinaCentro = new Vector3(0f, 1.1f, 0f);
     }
 
+    static Transform BuscarHueso(Transform t, string n)
+    {
+        if (t.name == n) return t;
+        foreach (Transform c in t) { Transform r = BuscarHueso(c, n); if (r != null) return r; }
+        return null;
+    }
+
+    static RuntimeAnimatorController controladorPersonas;
+    // Controlador con las 5 animaciones de animaciones.glb (copiadas en bucle). Los estados se eligen desde CuerpoHumano.
+    static RuntimeAnimatorController ControladorPersonas()
+    {
+        if (controladorPersonas != null) return controladorPersonas;
+        string ruta = GEN + "/Personas.controller";
+        AssetDatabase.DeleteAsset(ruta);
+        var ctrl = UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath(ruta);
+        var sm = ctrl.layers[0].stateMachine;
+        foreach (Object o in AssetDatabase.LoadAllAssetsAtPath("Assets/Modelos/Personajes/animaciones.glb"))
+        {
+            if (!(o is AnimationClip c) || c.name.StartsWith("__preview")) continue;
+            string rc = GEN + "/Anim_" + c.name + ".anim";
+            AssetDatabase.DeleteAsset(rc);
+            AnimationClip copia = Object.Instantiate(c);
+            copia.name = c.name;
+            var st = AnimationUtility.GetAnimationClipSettings(copia);
+            st.loopTime = true;
+            AnimationUtility.SetAnimationClipSettings(copia, st);
+            AssetDatabase.CreateAsset(copia, rc);
+            var estado = sm.AddState(c.name);
+            estado.motion = copia;
+            if (c.name == "idle") sm.defaultState = estado;
+        }
+        AssetDatabase.SaveAssets();
+        controladorPersonas = ctrl;
+        return ctrl;
+    }
+
     static NavMeshSurface HornearNavMesh()
     {
         GameObject g = new GameObject("NavMesh FICCT");
@@ -1598,7 +1652,7 @@ public static class ConstructorFICCT
         GameObject go = new GameObject("GestorSimulacro");
         go.transform.SetParent(t, false);
         GestorSimulacro g = go.AddComponent<GestorSimulacro>();
-        g.prefabFuego = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Fuego.prefab");
+        g.prefabFuego = ConstructorVFX.CrearPrefabFuego();
         g.materialHumoParticulas = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materiales/Mat_Humo.mat");
         g.sonidoAlarma = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Alarma.wav");
         g.sonidoFuego = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Fuego.wav");
@@ -1975,50 +2029,29 @@ public static class ConstructorFICCT
         cc.radius = 0.25f;
 
         bool docente = nombre.StartsWith("Ing") || nombre.StartsWith("Lic");
-        string piel = "Piel" + rnd.Next(4);
-        string remera = docente ? "ChalecoDocente" : "Remera" + rnd.Next(10);
-        string pantalon = "Pantalon" + rnd.Next(4);
-        string pelo = "Pelo" + rnd.Next(4);
-        float escala = R(0.92f, 1.06f);
-
+        float escala = R(0.97f, 1.08f);
+        string[] estudiantes = { "estudiante1", "estudiante2", "estudiante3", "estudiante4", "cajero" };
+        string modelo = docente ? (rnd.Next(2) == 0 ? "dueno" : "encargada")
+                      : (rnd.NextDouble() < 0.08 ? "almacen" : estudiantes[rnd.Next(estudiantes.Length)]);
         Transform cuerpo = Grupo("Cuerpo", g.transform);
         cuerpo.localScale = Vector3.one * escala;
-        Transform pi = Grupo("PiernaIzq", cuerpo); pi.localPosition = new Vector3(-0.1f, 0.92f, 0);
-        Transform pd = Grupo("PiernaDer", cuerpo); pd.localPosition = new Vector3(0.1f, 0.92f, 0);
-        foreach (Transform pierna in new[] { pi, pd })
+        GameObject pref = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Modelos/Personajes/{modelo}.glb");
+        GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(pref, cuerpo);
+        inst.name = "Armature";   // mismo camino que en animaciones.glb: Armature/Hips/...
+        foreach (Renderer r in inst.GetComponentsInChildren<Renderer>())
         {
-            Primitiva(PrimitiveType.Capsule, "Pierna", pierna, new Vector3(0, -0.45f, 0), new Vector3(0.16f, 0.46f, 0.16f), pantalon);
-            Primitiva(PrimitiveType.Cube, "Zapato", pierna, new Vector3(0, -0.88f, 0.05f), new Vector3(0.12f, 0.08f, 0.26f), "Zapato");
+            r.shadowCastingMode = ShadowCastingMode.On;
+            if (r is SkinnedMeshRenderer smr) { smr.updateWhenOffscreen = false; smr.localBounds = new Bounds(new Vector3(0, 90f, 0), new Vector3(120f, 200f, 120f)); }
         }
-        Transform torso = Grupo("Torso", cuerpo); torso.localPosition = new Vector3(0, 0.92f, 0);
-        Primitiva(PrimitiveType.Capsule, "Pecho", torso, new Vector3(0, 0.33f, 0), new Vector3(0.38f, 0.33f, 0.24f), remera);
-        Transform cabeza = Grupo("Cabeza", torso); cabeza.localPosition = new Vector3(0, 0.66f, 0);
-        Primitiva(PrimitiveType.Capsule, "Cuello", cabeza, new Vector3(0, 0.02f, 0), new Vector3(0.1f, 0.06f, 0.1f), piel);
-        Primitiva(PrimitiveType.Sphere, "Cara", cabeza, new Vector3(0, 0.17f, 0), new Vector3(0.22f, 0.26f, 0.24f), piel);
-        bool pelolargo = rnd.NextDouble() < 0.45;
-        Primitiva(PrimitiveType.Sphere, "Pelo", cabeza, new Vector3(0, 0.22f, -0.02f), new Vector3(0.24f, 0.2f, 0.26f), pelo);
-        if (pelolargo) Primitiva(PrimitiveType.Cube, "PeloLargo", cabeza, new Vector3(0, 0.08f, -0.09f), new Vector3(0.22f, 0.3f, 0.08f), pelo);
-        Primitiva(PrimitiveType.Sphere, "Ojo", cabeza, new Vector3(-0.05f, 0.19f, 0.11f), Vector3.one * 0.03f, "PlasticoNegro");
-        Primitiva(PrimitiveType.Sphere, "Ojo", cabeza, new Vector3(0.05f, 0.19f, 0.11f), Vector3.one * 0.03f, "PlasticoNegro");
-        Transform bi = Grupo("BrazoIzq", torso); bi.localPosition = new Vector3(-0.24f, 0.58f, 0);
-        Transform bd = Grupo("BrazoDer", torso); bd.localPosition = new Vector3(0.24f, 0.58f, 0);
-        foreach (Transform b in new[] { bi, bd })
-        {
-            Primitiva(PrimitiveType.Capsule, "Brazo", b, new Vector3(0, -0.27f, 0), new Vector3(0.1f, 0.29f, 0.1f), remera);
-            Primitiva(PrimitiveType.Sphere, "Mano", b, new Vector3(0, -0.58f, 0), Vector3.one * 0.09f, piel);
-        }
-        if (!docente && rnd.NextDouble() < 0.55)
-            Primitiva(PrimitiveType.Cube, "Mochila", torso, new Vector3(0, 0.36f, -0.17f), new Vector3(0.3f, 0.38f, 0.14f), "Mochila");
-        foreach (Renderer r in cuerpo.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+        Animator an = cuerpo.gameObject.AddComponent<Animator>();
+        an.runtimeAnimatorController = ControladorPersonas();
+        an.applyRootMotion = false;
+        an.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
 
         CuerpoHumano ch = g.AddComponent<CuerpoHumano>();
         ch.raiz = cuerpo;
-        ch.torso = torso;
-        ch.cabeza = cabeza;
-        ch.piernaIzq = pi;
-        ch.piernaDer = pd;
-        ch.brazoIzq = bi;
-        ch.brazoDer = bd;
+        ch.animador = an;
+        ch.cabeza = BuscarHueso(inst.transform, "Head");
         ch.zancada = escala;
 
         Persona p = g.AddComponent<Persona>();

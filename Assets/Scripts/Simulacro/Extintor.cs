@@ -24,6 +24,7 @@ public class Extintor : MonoBehaviour, IInteractuable
     Fuego[] fuegos = new Fuego[0];
     float proximaBusqueda;
 
+    public static bool disparoGuiado;   // lo usa el modo guiado
     public bool EnMano => enMano;
     public float Carga01 => carga / cargaSegundos;
 
@@ -55,7 +56,7 @@ public class Extintor : MonoBehaviour, IInteractuable
         if (!enMano || camara == null) return;
         if (GestorSimulacro.I.Estado == EstadoSimulacro.Terminado) { Detener(); return; }
 
-        bool disparando = Mouse.current != null && Mouse.current.leftButton.isPressed && carga > 0f;
+        bool disparando = ((Mouse.current != null && Mouse.current.leftButton.isPressed) || disparoGuiado) && carga > 0f;
         if (!disparando)
         {
             Detener();

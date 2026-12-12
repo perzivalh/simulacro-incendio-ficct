@@ -49,6 +49,8 @@ public class Derrumbe : MonoBehaviour
             float s = Random.Range(0.35f, 1.1f);
             g.transform.localScale = i % 4 == 0 ? new Vector3(0.12f, 1.4f, 0.12f) : new Vector3(s * 1.4f, s * 0.35f, s);
             if (materialEscombro != null) g.GetComponent<Renderer>().sharedMaterial = materialEscombro;
+            // los escombros no se apoyan sobre el bloqueo invisible (si no, quedan flotando a media altura)
+            if (bloqueoJugador != null) Physics.IgnoreCollision(g.GetComponent<Collider>(), bloqueoJugador);
             Rigidbody rb = g.AddComponent<Rigidbody>();
             rb.mass = 40f * s;
             rb.linearVelocity = Random.insideUnitSphere * 1.5f;

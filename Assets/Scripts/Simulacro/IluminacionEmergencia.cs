@@ -15,7 +15,7 @@ public class IluminacionEmergencia : MonoBehaviour
     public List<Light> balizas = new List<Light>();                 // rojas, laten con la alarma
     public List<Renderer> panelesBaliza = new List<Renderer>();
     public Volume volumenPost;
-    public float intensidadBaliza = 2.5f;
+    public float intensidadBaliza = 1.5f;
 
     bool emergencia;
     ColorAdjustments ajustes;
@@ -47,7 +47,11 @@ public class IluminacionEmergencia : MonoBehaviour
         yield return new WaitForSeconds(0.6f);
 
         emergencia = true;
-        foreach (Light l in lucesEmergencia) l.enabled = true;
+        // Sin luz de red el edificio queda en penumbra: baja la luz ambiente.
+        RenderSettings.ambientSkyColor *= 0.35f;
+        RenderSettings.ambientEquatorColor *= 0.35f;
+        RenderSettings.ambientGroundColor *= 0.35f;
+        foreach (Light l in lucesEmergencia) { l.enabled = true; l.intensity *= 0.75f; }
         foreach (Light l in balizas) l.enabled = true;
     }
 
@@ -79,7 +83,7 @@ public class IluminacionEmergencia : MonoBehaviour
         if (ajustes != null)
         {
             ajustes.colorFilter.overrideState = true;
-            ajustes.colorFilter.value = Color.Lerp(new Color(1f, 0.92f, 0.9f), new Color(1f, 0.75f, 0.72f), latido * 0.5f);
+            ajustes.colorFilter.value = Color.Lerp(new Color(1f, 0.96f, 0.94f), new Color(1f, 0.88f, 0.86f), latido * 0.5f);
         }
         if (vineta != null)
         {

@@ -15,6 +15,10 @@ public class CuerpoHumano : MonoBehaviour
     public PoseCuerpo pose = PoseCuerpo.Normal;
     public float velocidad;       // m/s, la escribe Persona
     public float zancada = 1f;
+    public Animator animador;     // si hay modelo 3D animado, se usan sus clips (walk/idle/sit/work/wave)
+
+    string estadoActual;
+    float giroCabeza;
 
     float fase;
     Vector3 raizPos;
@@ -28,10 +32,67 @@ public class CuerpoHumano : MonoBehaviour
             raizRot = raiz.localRotation;
         }
         fase = Random.value * 10f;
+        idleTrabajo = Random.value < 0.4f;
     }
+
+    void Reproducir(string estado, float vel)
+    {
+        if (estadoActual != estado)
+        {
+            animador.CrossFadeInFixedTime(estado, 0.25f, 0, Random.value * 0.5f);
+            estadoActual = estado;
+        }
+        animador.speed = vel;
+    }
+
+    void AnimarModelo()
+    {
+        float t = Time.time;
+        Vector3 off = Vector3.zero;
+        Quaternion rot = Quaternion.identity;
+        float caminar = velocidad / zancada;
+        switch (pose)
+        {
+            case PoseCuerpo.Sentado:
+                Reproducir("sit", 1f);
+                break;
+            case PoseCuerpo.PidiendoAyuda:
+                Reproducir("wave", 1.15f);
+                break;
+            case PoseCuerpo.Acostado:
+                Reproducir("idle", 0.4f);
+                off = new Vector3(0f, 0.14f, 0.85f);
+                rot = Quaternion.Euler(-86f, 0f, 0f);
+                break;
+            case PoseCuerpo.Desorientado:
+                if (velocidad > 0.1f) Reproducir("walk", Mathf.Clamp(caminar / 1.2f, 0.5f, 1.4f));
+                else Reproducir("idle", 1.3f);
+                break;
+            default:
+                if (velocidad > 0.12f)
+                {
+                    float factor = pose == PoseCuerpo.Panico ? 1.15f : (pose == PoseCuerpo.Cojeando ? 0.85f : 1f);
+                    Reproducir("walk", Mathf.Clamp(caminar / 1.25f * factor, 0.55f, 2.3f));
+                }
+                else Reproducir(idleTrabajo ? "work" : "idle", 1f);
+                break;
+        }
+        if (raiz != null)
+        {
+            raiz.localPosition = Vector3.Lerp(raiz.localPosition, raizPos + off, Time.deltaTime * 6f);
+            raiz.localRotation = Quaternion.Slerp(raiz.localRotation, raizRot * rot, Time.deltaTime * 6f);
+        }
+        // Desorientada: mira para todos lados (se suma encima de la animación)
+        float objetivo = pose == PoseCuerpo.Desorientado ? Mathf.Sin(t * 1.9f) * 55f : 0f;
+        giroCabeza = Mathf.Lerp(giroCabeza, objetivo, Time.deltaTime * 4f);
+        if (cabeza != null && Mathf.Abs(giroCabeza) > 0.5f) cabeza.localRotation *= Quaternion.Euler(0f, giroCabeza, 0f);
+    }
+
+    public bool idleTrabajo;
 
     void LateUpdate()
     {
+        if (animador != null) { AnimarModelo(); return; }
         float t = Time.time;
         float mov = Mathf.Clamp01(velocidad / 1.6f);
         fase += Time.deltaTime * (2.2f + velocidad * 2.4f) / zancada;

@@ -8,7 +8,8 @@ Parte de la base hecha en clase (`EvacuacionesClase`: controlador en primera per
 
 - Motor: **Unity 6000.4.9f1**, URP (Forward+), AI Navigation, Input System, Shader Graph, TextMesh Pro.
 - Escena principal: `Assets/Scenes/FICCT.unity`
-- Ejecutable Windows: `Build/SimulacroFICCT.exe` (carpeta `Build` junto al proyecto).
+- Ejecutable Windows: se descarga desde **Releases** (`SimulacroFICCT-Windows.zip`), se descomprime y se abre `SimulacroFICCT.exe`.
+- **Video del modo guiado (2–3 min):** ver la sección [Video](#video).
 
 ## Controles
 
@@ -22,6 +23,21 @@ Parte de la base hecha en clase (`EvacuacionesClase`: controlador en primera per
 | Clic izquierdo (mantener) | Usar el extintor |
 | R | Reiniciar (en la pantalla de resultados) |
 | F1 | Atajo de presentación: adelanta el fuego / la alarma |
+| **G** | **Modo guiado**: el jugador se maneja solo de principio a fin (menos de 3 min) |
+
+## Modo guiado
+
+Con la tecla **G** (durante la clase) o abriendo el juego con `SimulacroFICCT.exe -guiado`, el jugador recorre solo todo el simulacro:
+
+1. Huele el humo y **activa el pulsador de alarma** (corte de luz, luces de emergencia, señales en modo emergencia).
+2. **Rescata a Lucía** (herida, aula del extremo oeste del 2do piso).
+3. **Guía a Diego**, la persona desorientada.
+4. **Toma el extintor** y **apaga el fuego pequeño** del pasillo del 2do piso.
+5. Baja y **cierra la puerta cortafuego del laboratorio** (frena el humo).
+6. **Rescata a Carlos** (atrapado, 1er piso) y a la **Ing. Rosa** (herida, 3er piso, avanzando agachado en el humo).
+7. Como la salida principal se derrumbó, **evacúa por la salida de emergencia** al punto de encuentro y aparece la pantalla de resultados.
+
+Con `-grabar <carpeta>` además guarda cuadros a 30 fps y el audio (así se hizo el video de la entrega).
 
 ## Cómo se juega (línea de tiempo)
 
@@ -100,3 +116,13 @@ Assets/
 & "C:\Program Files\Unity\Hub\Editor\6000.4.9f1\Editor\Unity.exe" -batchmode -projectPath . -executeMethod ConstructorFICCT.ConstruirDesdeConsola -logFile build-escena.log
 & "C:\Program Files\Unity\Hub\Editor\6000.4.9f1\Editor\Unity.exe" -batchmode -projectPath . -executeMethod CompilarWindows.Compilar -logFile build-exe.log
 ```
+
+## Video
+
+Recorrido completo en modo guiado: [`Video/simulacro_ficct_modo_guiado.mp4`](Video/simulacro_ficct_modo_guiado.mp4)
+
+## Créditos de recursos
+
+- Personajes 3D (`Assets/Modelos/Personajes/*.glb`) y sus animaciones (caminar, quieto, sentarse, trabajar, saludar): modelos propios, importados con glTFast.
+- Texturas del fuego y del humo (flipbooks de 8×8 cuadros), edificio, materiales y sonidos: generados por código (`Assets/Editor`, `Assets/Texturas/VFX`).
+

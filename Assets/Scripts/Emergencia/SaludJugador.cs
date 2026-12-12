@@ -22,6 +22,7 @@ public class SaludJugador : MonoBehaviour
     float danoHumoEsteCuadro;
     float ultimoPeligro;
 
+    public static float vidaMinima;
     public float Vida => vida;
     public float VidaMaxima => vidaMaxima;
     public bool Ardiendo => tiempoEnLlamas > 0f;
@@ -68,6 +69,7 @@ public class SaludJugador : MonoBehaviour
             // Time.deltaTime son los segundos desde el cuadro anterior:
             // multiplicar por él hace que se pierda "dano" en cada segundo.
             vida -= dano * Time.deltaTime;
+            if (vidaMinima > 0f) vida = Mathf.Max(vida, vidaMinima);   // modo guiado: el recorrido no puede morir
             ultimoPeligro = Time.time;
             if (vida <= 0f)
             {

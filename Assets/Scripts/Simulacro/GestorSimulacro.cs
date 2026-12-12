@@ -87,7 +87,7 @@ public class GestorSimulacro : MonoBehaviour
     {
         if (jugador != null) inicioJugador = jugador.transform.position;
         StartCoroutine(LineaDeTiempo());
-        HUD.I?.Anunciar("FICCT · UAGRM — 18:45", "Clase de Sistemas Operativos, 2do piso. Explorá con WASD, mirá con el ratón.", 6f);
+        HUD.I?.Anunciar("FICCT · UAGRM — 18:45", "Clase de Sistemas Operativos, 2do piso. Explorá con WASD, mirá con el ratón. Tecla G: modo guiado.", 6f);
     }
 
     IEnumerator LineaDeTiempo()

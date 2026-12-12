@@ -43,6 +43,18 @@ public class ControladorPrimeraPersona : MonoBehaviour
     // Mientras sea true (pantalla de resultados, derrota) el jugador no se mueve.
     public bool Bloqueado { get; set; }
 
+    // Modo guiado: el recorrido automático maneja al jugador (dirección, correr, agacharse y mirada).
+    public bool Guiado;
+    public Vector3 guiaDireccion;
+    public bool guiaCorrer, guiaAgachar;
+    public void FijarMirada(float yaw, float pitch)
+    {
+        transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        giroVertical = Mathf.Clamp(pitch, -limiteVertical, limiteVertical);
+        camara.localRotation = Quaternion.Euler(giroVertical, 0f, 0f);
+    }
+    public float Pitch => giroVertical;
+
     void Awake()
     {
         controlador = GetComponent<CharacterController>();
@@ -75,7 +87,7 @@ public class ControladorPrimeraPersona : MonoBehaviour
             Rapidez = 0f;
             return;
         }
-        Mirar();
+        if (!Guiado) Mirar();
         Agacharse();
         Mover();
     }
@@ -88,6 +100,7 @@ public class ControladorPrimeraPersona : MonoBehaviour
 
     Vector2 LeerMovimiento()
     {
+        if (Guiado) return Vector2.ClampMagnitude(new Vector2(Vector3.Dot(guiaDireccion, transform.right), Vector3.Dot(guiaDireccion, transform.forward)), 1f);
         if (accionMover != null) return accionMover.action.ReadValue<Vector2>();
         Keyboard k = Keyboard.current;
         if (k == null) return Vector2.zero;
@@ -101,6 +114,7 @@ public class ControladorPrimeraPersona : MonoBehaviour
 
     bool LeerCorrer()
     {
+        if (Guiado) return guiaCorrer;
         if (accionCorrer != null) return accionCorrer.action.IsPressed();
         return Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
     }
@@ -118,7 +132,7 @@ public class ControladorPrimeraPersona : MonoBehaviour
     void Agacharse()
     {
         Keyboard k = Keyboard.current;
-        bool quiere = k != null && (k.cKey.isPressed || k.leftCtrlKey.isPressed);
+        bool quiere = Guiado ? guiaAgachar : (k != null && (k.cKey.isPressed || k.leftCtrlKey.isPressed));
 
         // Para levantarse tiene que haber lugar sobre la cabeza.
         if (!quiere && Agachado)
@@ -142,7 +156,7 @@ public class ControladorPrimeraPersona : MonoBehaviour
     void Mover()
     {
         Vector2 entrada = LeerMovimiento();
-        Corriendo = LeerCorrer() && !Agachado && entrada.y > 0.1f;
+        Corriendo = LeerCorrer() && !Agachado && (Guiado ? entrada.sqrMagnitude > 0.01f : entrada.y > 0.1f);
         float velocidad = Agachado ? velocidadAgachado : (Corriendo ? velocidadCorrer : velocidadCaminar);
 
         // Convierte la tecla pulsada en una dirección según hacia dónde mira el jugador.
