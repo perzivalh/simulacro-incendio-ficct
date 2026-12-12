@@ -23,6 +23,7 @@ public static class ConstructorFICCT
     const float X1 = 48f, Z1 = 16f;
     const float ZCs = 6f, ZCn = 10f;   // paredes del pasillo (sur / norte)
     const float PARED = 0.2f;
+    const float PROF = 3.3f;          // cuánto vuelan los pisos altos sobre la entrada hueca (punta oeste)
     const float ALTO_PUERTA = 2.2f;
     const float ANCHO_PUERTA = 1.3f;
 
@@ -599,9 +600,15 @@ public static class ConstructorFICCT
 
         // Oeste: ventana corrida al final del pasillo
         var oeste = new List<Hueco>();
-        if (k == 0) oeste.Add(new Hueco(6.3f, 9.7f, 0f, 2.9f));      // INGRESO PRINCIPAL (lado angosto)
-        else if (k == 1) oeste.Add(new Hueco(6.6f, 9.4f, 0f, 2.6f));  // salida a la terraza abierta
-        else oeste.Add(new Hueco(6.6f, 9.4f, 0.9f, 2.8f, true));
+        if (k <= 1)
+        {
+            // Frente vidriado ancho (planta baja: ingreso; 1er piso: detrás de la terraza)
+            if (k == 0) oeste.Add(new Hueco(6.3f, 9.7f, 0f, 2.9f));      // INGRESO PRINCIPAL (lado angosto)
+            else oeste.Add(new Hueco(6.6f, 9.4f, 0f, 2.6f));             // puerta a la terraza abierta
+            oeste.Add(new Hueco(4.3f, 6.0f, 0.15f, 2.9f, true));
+            oeste.Add(new Hueco(10.0f, 11.7f, 0.15f, 2.9f, true));
+        }
+        // pisos 2+: la punta queda tapada por el volumen que vuela, sin ventana
         MuroZ(tp, "Fachada oeste", -0.1f, 0f, Z1, y, alto, 0.2f, "Pintura", Clonar(oeste));
         MuroZ(tp, "Revoque oeste", -0.25f, 0f, Z1, y, alto, 0.1f, "Revoque", Clonar(oeste, false));
 
@@ -778,9 +785,9 @@ public static class ConstructorFICCT
         float y = Y(PISOS);
         // Parapeto: el marco rosado que corona el Módulo 236 y sobresale de la grilla de aletas.
         const float V = 1.0f;   // vuelo del marco
-        CajaMM("Marco gris", ta, new Vector3(-V, y - 0.5f, -V), new Vector3(X1 + V, y + 1.3f, -0.05f), "RosaFICCT");
-        CajaMM("Marco gris", ta, new Vector3(-V, y - 0.5f, Z1 + 0.05f), new Vector3(X1 + V, y + 1.3f, Z1 + V), "RosaFICCT");
-        CajaMM("Marco gris", ta, new Vector3(-V, y - 0.5f, -0.05f), new Vector3(-0.05f, y + 1.3f, Z1 + 0.05f), "RosaFICCT");
+        CajaMM("Marco gris", ta, new Vector3(-PROF - V, y - 0.5f, -V), new Vector3(X1 + V, y + 1.3f, -0.05f), "RosaFICCT");
+        CajaMM("Marco gris", ta, new Vector3(-PROF - V, y - 0.5f, Z1 + 0.05f), new Vector3(X1 + V, y + 1.3f, Z1 + V), "RosaFICCT");
+        CajaMM("Marco gris", ta, new Vector3(-PROF - V, y - 0.5f, -0.05f), new Vector3(-0.05f, y + 1.3f, Z1 + 0.05f), "RosaFICCT");
         CajaMM("Marco gris", ta, new Vector3(X1 + 0.05f, y - 0.5f, -0.05f), new Vector3(X1 + V, y + 1.3f, Z1 + 0.05f), "RosaFICCT");
         // Techo de calamina rojiza a dos aguas (cumbrera a lo largo del edificio).
         float alero = 0.6f, subida = 2.2f, medio = Z1 / 2f;
@@ -808,14 +815,23 @@ public static class ConstructorFICCT
         float yTope = Y(PISOS) - 0.5f;
         foreach (float x in LimitesModulo(DivSur))
         {
-            float y0 = 0f;
-            CajaMM("Aleta sur", tf, new Vector3(x - 0.11f, y0, -0.9f), new Vector3(x + 0.11f, yTope, -0.3f), "Revoque");
+            CajaMM("Aleta sur", tf, new Vector3(x - 0.11f, Y(1) - 0.3f, -0.9f), new Vector3(x + 0.11f, yTope, -0.3f), "Revoque");
         }
         var divN = new List<float> { 0f, 3f, 6f };
         divN.AddRange(DivNorte);
         divN.Add(45f); divN.Add(48f);
         foreach (float x in LimitesModulo(divN.ToArray()))
             CajaMM("Aleta norte", tf, new Vector3(x - 0.11f, 0f, Z1 + 0.3f), new Vector3(x + 0.11f, yTope, Z1 + 0.9f), "Revoque");
+
+        // Pasillo abierto en planta baja a lo largo del lado sur: sin pared exterior, solo pilares.
+        const float GAL = 2.8f;
+        CajaMM("Losa galeria", tf, new Vector3(-PROF, Y(1) - 0.3f, -GAL), new Vector3(X1, Y(1), -0.05f), "Revoque");
+        CajaMM("Cielo galeria", tf, new Vector3(-PROF, Y(1) - 0.33f, -GAL), new Vector3(X1, Y(1) - 0.3f, -0.05f), "Revoque", false);
+        CajaMM("Piso galeria", tf, new Vector3(-PROF, -0.02f, -GAL), new Vector3(X1, 0.01f, -0.05f), "Granito", false);
+        for (float x = 0f; x <= X1 + 0.01f; x += 4f)
+            Caja("Pilar galeria", tf, new Vector3(x, (Y(1) - 0.3f) / 2f, -GAL + 0.3f), new Vector3(0.45f, Y(1) - 0.3f, 0.45f), "Revoque");
+        for (int i = 0; i < 6; i++)
+            Primitiva(PrimitiveType.Cylinder, "Lampara galeria", tf, new Vector3(4f + i * 8f, Y(1) - 0.36f, -1.4f), new Vector3(0.3f, 0.02f, 0.3f), "Plafon");
 
         // Aires acondicionados colgados bajo las ventanas (alternados, como en las fotos).
         for (int k = 1; k < PISOS; k++)
@@ -835,64 +851,79 @@ public static class ConstructorFICCT
         foreach (float xe in new[] { 0f, X1 })
         {
             float s = xe == 0f ? -1f : 1f;
-            float xa = xe + s * 0.2f, xb = xe + s * 1.0f;
+            float xa = xe == 0f ? -PROF : xe + s * 0.2f, xb = xe == 0f ? -PROF - 0.8f : xe + s * 1.0f;
             CajaMM("Pilar gris", tf, new Vector3(Mathf.Min(xa, xb), 0f, -1.0f), new Vector3(Mathf.Max(xa, xb), yM, 0.8f), "RosaFICCT");
             CajaMM("Pilar gris", tf, new Vector3(Mathf.Min(xa, xb), 0f, Z1 - 0.8f), new Vector3(Mathf.Max(xa, xb), yM, Z1 + 1.0f), "RosaFICCT");
             // Celosías grises horizontales (persianas de hormigón) en la fachada corta, pisos altos.
             float xc0 = xe + s * 0.3f, xc1 = xe + s * 0.42f;
-            var tramosCel = xe == 0f ? new[] { (1.1f, 3.6f), (12.4f, 14.9f) } : new[] { (1.4f, 5.9f), (10.1f, 14.8f) };
+            if (xe == 0f) continue;   // la punta del ingreso no lleva celosías grises (paredes blancas lisas)
+            var tramosCel = new[] { (1.4f, 5.9f), (10.1f, 14.8f) };
             foreach (var (z0, z1) in tramosCel)
                 for (float yy = H + 0.2f; yy < Y(PISOS) - 0.7f; yy += 0.32f)
                     CajaMM("Celosia", tf, new Vector3(Mathf.Min(xc0, xc1), yy, z0), new Vector3(Mathf.Max(xc0, xc1), yy + 0.12f, z1), "Celosia", false);
         }
 
         // Ingreso del Módulo 236 en la punta angosta (oeste), según las fotos:
-        //  - dos columnas altas gris oscuro al frente, del suelo hasta el 3er piso;
-        //  - planta baja: ingreso vidriado retirado bajo la terraza;
-        //  - 1er piso: TERRAZA abierta de doble altura (sin paredes), con baranda, a la que se sale del pasillo;
-        //  - techo de la terraza a la altura del 3er piso; arriba, el bloque de celosías blancas (pisos 3 y 4).
-        float yN = Y(PISOS) - 0.5f;
-        float xf = -3.3f, z0t = 4.0f, z1t = 12.0f;   // frente y ancho del núcleo
-        Caja("Columna ingreso", tf, new Vector3(-2.9f, Y(3) / 2f, 4.4f), new Vector3(0.8f, Y(3), 0.8f), "Grafito");
-        Caja("Columna ingreso", tf, new Vector3(-2.9f, Y(3) / 2f, 11.6f), new Vector3(0.8f, Y(3), 0.8f), "Grafito");
-        // Losa de la terraza (1er piso) y su cielo raso visto desde el ingreso
-        CajaMM("Terraza", tf, new Vector3(xf, Y(1) - LOSA, z0t), new Vector3(0.05f, Y(1), z1t), "Ceramica");
-        CajaMM("Cielo ingreso", tf, new Vector3(xf, Y(1) - LOSA - 0.03f, z0t), new Vector3(0f, Y(1) - LOSA, z1t), "CieloRaso", false);
-        // Barandas de la terraza: frente y costados (abierta, sin paredes)
-        CajaMM("Baranda", tf, new Vector3(xf + 0.05f, Y(1) + 0.95f, 4.8f), new Vector3(xf + 0.12f, Y(1) + 1.02f, 11.2f), "MetalOscuro", false);
-        for (float zb = 5.0f; zb < 11.2f; zb += 0.5f)
+        //  la punta es HUECA en planta baja y 1er piso (todo el ancho), dividida por la losa de la terraza;
+        //  dos columnas gris oscuro al frente; arriba (pisos 2 a 4) el volumen macizo vuela sobre el hueco,
+        //  con el panel de celosías blancas al centro. En planta baja, a la derecha, bancos sin respaldo.
+        float xf = -PROF, yTopeE = Y(PISOS) - 0.5f;
+        Caja("Columna ingreso", tf, new Vector3(xf + 0.4f, Y(2) / 2f, 4.4f), new Vector3(0.75f, Y(2), 0.75f), "Grafito");
+        Caja("Columna ingreso", tf, new Vector3(xf + 0.4f, Y(2) / 2f, 11.6f), new Vector3(0.75f, Y(2), 0.75f), "Grafito");
+        CajaMM("Viga ingreso", tf, new Vector3(xf, Y(2) - 0.5f, 4.0f), new Vector3(xf + 0.8f, Y(2), 12.0f), "Grafito");
+        // Piso del porche y losa de la terraza (todo el ancho de la punta)
+        CajaMM("Piso porche", tf, new Vector3(xf, -0.02f, 0.05f), new Vector3(0.05f, 0.01f, Z1 - 0.05f), "Granito", false);
+        CajaMM("Terraza", tf, new Vector3(xf, Y(1) - LOSA, 0.05f), new Vector3(0.05f, Y(1), Z1 - 0.05f), "Ceramica");
+        CajaMM("Borde terraza", tf, new Vector3(xf - 0.12f, Y(1) - 0.5f, 0f), new Vector3(xf + 0.05f, Y(1) + 0.08f, Z1), "Revoque");
+        CajaMM("Cielo porche", tf, new Vector3(xf, Y(1) - LOSA - 0.03f, 0.05f), new Vector3(0f, Y(1) - LOSA, Z1 - 0.05f), "Revoque", false);
+        // Baranda de la terraza: pasamanos de madera y barrotes oscuros, de lado a lado
+        CajaMM("Pasamanos", tf, new Vector3(xf + 0.02f, Y(1) + 0.95f, 0.1f), new Vector3(xf + 0.14f, Y(1) + 1.04f, Z1 - 0.1f), "Madera", false);
+        CajaMM("Baranda", tf, new Vector3(xf + 0.05f, Y(1) + 0.45f, 0.1f), new Vector3(xf + 0.1f, Y(1) + 0.5f, Z1 - 0.1f), "MetalOscuro", false);
+        for (float zb = 0.3f; zb < Z1 - 0.2f; zb += 0.25f)
             CajaMM("Baranda", tf, new Vector3(xf + 0.06f, Y(1), zb - 0.02f), new Vector3(xf + 0.1f, Y(1) + 0.95f, zb + 0.02f), "MetalOscuro", false);
-        foreach (float zl in new[] { z0t + 0.05f, z1t - 0.05f })
-        {
-            CajaMM("Baranda", tf, new Vector3(xf, Y(1) + 0.95f, zl - 0.035f), new Vector3(-0.2f, Y(1) + 1.02f, zl + 0.035f), "MetalOscuro", false);
-            for (float xb = xf + 0.4f; xb < -0.2f; xb += 0.5f)
-                CajaMM("Baranda", tf, new Vector3(xb - 0.02f, Y(1), zl - 0.02f), new Vector3(xb + 0.02f, Y(1) + 0.95f, zl + 0.02f), "MetalOscuro", false);
-        }
-        // Colisión de las barandas (que no se caiga nadie)
-        Caja("Limite baranda", tf, new Vector3(xf + 0.08f, Y(1) + 0.6f, 8f), new Vector3(0.1f, 1.2f, 8f), "MetalOscuro").GetComponent<MeshRenderer>().enabled = false;
-        Caja("Limite baranda", tf, new Vector3(-1.75f, Y(1) + 0.6f, z0t + 0.05f), new Vector3(3.1f, 1.2f, 0.1f), "MetalOscuro").GetComponent<MeshRenderer>().enabled = false;
-        Caja("Limite baranda", tf, new Vector3(-1.75f, Y(1) + 0.6f, z1t - 0.05f), new Vector3(3.1f, 1.2f, 0.1f), "MetalOscuro").GetComponent<MeshRenderer>().enabled = false;
+        Caja("Limite baranda", tf, new Vector3(xf + 0.08f, Y(1) + 0.6f, Z1 / 2f), new Vector3(0.1f, 1.2f, Z1), "MetalOscuro").GetComponent<MeshRenderer>().enabled = false;
+        foreach (float zl in new[] { 0.05f, Z1 - 0.05f })   // costados de la terraza cerrados (no se cae nadie)
+            Caja("Muro costado", tf, new Vector3(xf / 2f, Y(1) + 0.6f, zl), new Vector3(-xf, 1.2f, 0.1f), "Revoque");
+        // Techo de la terraza = fondo del volumen que vuela, con lámparas
+        CajaMM("Cielo terraza", tf, new Vector3(xf, Y(2) - LOSA - 0.03f, 0.05f), new Vector3(0f, Y(2) - LOSA, Z1 - 0.05f), "Revoque", false);
+        for (int i = 0; i < 4; i++)
+            Primitiva(PrimitiveType.Cylinder, "Lampara terraza", tf, new Vector3(xf / 2f, Y(2) - LOSA - 0.06f, 2.5f + i * 3.7f), new Vector3(0.35f, 0.03f, 0.35f), "Plafon");
         // Bancas en la terraza
-        Caja("Banca terraza", tf, new Vector3(-0.8f, Y(1) + 0.23f, 5.0f), new Vector3(1.2f, 0.45f, 0.45f), "Madera");
-        Caja("Banca terraza", tf, new Vector3(-0.8f, Y(1) + 0.23f, 11.0f), new Vector3(1.2f, 0.45f, 0.45f), "Madera");
-        // Techo de la terraza (doble altura: no hay losa en el 2do piso del núcleo)
-        CajaMM("Techo terraza", tf, new Vector3(xf, Y(3) - 0.35f, z0t), new Vector3(0f, Y(3), z1t), "Revoque");
-        CajaMM("Cielo terraza", tf, new Vector3(xf, Y(3) - 0.38f, z0t), new Vector3(0f, Y(3) - 0.35f, z1t), "CieloRaso", false);
+        Caja("Banca terraza", tf, new Vector3(-0.7f, Y(1) + 0.23f, 3.0f), new Vector3(0.45f, 0.45f, 1.8f), "Madera");
+        Caja("Banca terraza", tf, new Vector3(-0.7f, Y(1) + 0.23f, 13.0f), new Vector3(0.45f, 0.45f, 1.8f), "Madera");
+        // Planta baja: a la derecha de la entrada (lado sur), bancos sin respaldo; a la izquierda, aires acondicionados
         for (int i = 0; i < 3; i++)
-            Primitiva(PrimitiveType.Cylinder, "Lampara terraza", tf, new Vector3(-1.7f, Y(3) - 0.42f, 5.8f + i * 2.2f), new Vector3(0.35f, 0.03f, 0.35f), "Plafon");
-        // Bloque de celosías blancas (pisos 3 y 4) con marco
-        CajaMM("Marco celosia", tf, new Vector3(xf, Y(3), z0t), new Vector3(-0.3f, yN, z0t + 0.4f), "Revoque");
-        CajaMM("Marco celosia", tf, new Vector3(xf, Y(3), z1t - 0.4f), new Vector3(-0.3f, yN, z1t), "Revoque");
-        for (int k = 3; k < PISOS; k++) CajaMM("Losa celosia", tf, new Vector3(xf, Y(k) - 0.3f, z0t), new Vector3(-0.3f, Y(k), z1t), "Revoque");
-        for (float yy = Y(3) + 0.2f; yy < yN - 0.15f; yy += 0.26f)
-            CajaMM("Celosia ingreso", tf, new Vector3(xf - 0.05f, yy, z0t + 0.4f), new Vector3(xf + 0.15f, yy + 0.1f, z1t - 0.4f), "Revoque", false);
+            Caja("Banco sin respaldo", tf, new Vector3(-1.6f, 0.23f, 1.2f + i * 1.6f), new Vector3(0.45f, 0.45f, 1.2f), "MaderaClara");
+        foreach (float za in new[] { 12.6f, 14.4f })
+        {
+            CajaMM("Aire ingreso", tf, new Vector3(-0.75f, 2.3f, za - 0.45f), new Vector3(-0.3f, 2.85f, za + 0.45f), "AireExterior", false);
+            CajaMM("Rejilla", tf, new Vector3(-0.77f, 2.38f, za - 0.32f), new Vector3(-0.75f, 2.77f, za + 0.32f), "MetalOscuro", false);
+        }
+        // Volumen macizo de los pisos 2 a 4 que vuela sobre el hueco
+        for (int k = 2; k < PISOS; k++)
+            CajaMM("Losa volumen", tf, new Vector3(xf - 0.1f, Y(k) - 0.35f, 0f), new Vector3(0f, Y(k), Z1), "Revoque");
+        CajaMM("Frente volumen", tf, new Vector3(xf, Y(2), 0f), new Vector3(xf + 0.25f, yTopeE, 4.0f), "Revoque");
+        CajaMM("Frente volumen", tf, new Vector3(xf, Y(2), 12.0f), new Vector3(xf + 0.25f, yTopeE, Z1), "Revoque");
+        CajaMM("Costado volumen", tf, new Vector3(xf, Y(2), 0f), new Vector3(0f, yTopeE, 0.25f), "Revoque");
+        CajaMM("Costado volumen", tf, new Vector3(xf, Y(2), Z1 - 0.25f), new Vector3(0f, yTopeE, Z1), "Revoque");
+        for (int k = 2; k < PISOS; k++)
+            foreach (float zc in new[] { 2.0f, 14.0f })
+                CajaMM("Ventana volumen", tf, new Vector3(xf - 0.02f, Y(k) + 0.95f, zc - 0.9f), new Vector3(xf + 0.01f, Y(k) + 2.6f, zc + 0.9f), "Vidrio", false);
+        // Panel central de celosías blancas con ventana detrás
+        CajaMM("Fondo celosia", tf, new Vector3(xf + 0.35f, Y(2), 4.0f), new Vector3(xf + 0.45f, yTopeE, 12.0f), "Revoque");
+        for (int k = 2; k < PISOS; k++)
+            CajaMM("Ventana celosia", tf, new Vector3(xf + 0.33f, Y(k) + 1.0f, 6.9f), new Vector3(xf + 0.35f, Y(k) + 2.4f, 9.1f), "PlasticoNegro", false);
+        for (float yy = Y(2) + 0.15f; yy < yTopeE - 0.1f; yy += 0.24f)
+            CajaMM("Celosia ingreso", tf, new Vector3(xf - 0.05f, yy, 4.2f), new Vector3(xf + 0.12f, yy + 0.09f, 11.8f), "Revoque", false);
+        CajaMM("Marco celosia", tf, new Vector3(xf - 0.12f, Y(2), 3.9f), new Vector3(xf + 0.3f, yTopeE, 4.2f), "Revoque");
+        CajaMM("Marco celosia", tf, new Vector3(xf - 0.12f, Y(2), 11.8f), new Vector3(xf + 0.3f, yTopeE, 12.1f), "Revoque");
         CajaMM("Grada ingreso", tf, new Vector3(-4.6f, -0.3f, 4.0f), new Vector3(-0.3f, 0f, 12.0f), "Granito");
         CajaMM("Sendero ingreso", tf, new Vector3(-6.5f, -0.02f, -2f), new Vector3(-3.5f, 0.0f, 12.0f), "Adoquin", false);
         Quaternion haciaOeste = Quaternion.Euler(0, 90, 0);
         Texto3D(tf, "FACULTAD DE INGENIERÍA EN CIENCIAS DE LA COMPUTACIÓN Y TELECOMUNICACIONES", new Vector3(-3.36f, H - LOSA - 0.12f, 8f), haciaOeste, 1.25f, new Color(0.15f, 0.2f, 0.3f), 7.6f, FontStyles.Bold);
 
         // Pilar gris con el número del módulo, junto al ingreso.
-        CajaMM("Pilar 236", tf, new Vector3(-6.2f, 0f, 1.0f), new Vector3(-5.2f, 4.2f, 2.4f), "ConcretoOscuro");
+        CajaMM("Pilar 236", tf, new Vector3(-6.2f, 0f, 1.0f), new Vector3(-5.2f, 4.2f, 2.4f), "Grafito");
         Texto3D(tf, "236", new Vector3(-6.23f, 3.4f, 1.7f), haciaOeste, 7f, Color.white, 3f, FontStyles.Bold);
         Primitiva(PrimitiveType.Cylinder, "Escudo FICCT aro", tf, new Vector3(-6.22f, 1.9f, 1.7f), new Vector3(1.2f, 0.02f, 1.2f), "Blanco", Quaternion.Euler(0, 0, 90));
         Primitiva(PrimitiveType.Cylinder, "Escudo FICCT", tf, new Vector3(-6.24f, 1.9f, 1.7f), new Vector3(1.05f, 0.02f, 1.05f), "AzulUAGRM", Quaternion.Euler(0, 0, 90));
