@@ -1,5 +1,7 @@
 # Simulacro de incendio en la FICCT — Segundo parcial (Unity)
 
+**Royer Carrasco Romero — Registro 223042021**
+
 Simulacro de incendio jugable en primera persona ambientado en la **FICCT (UAGRM, Santa Cruz)**.
 El jugador está en clase en el 2do piso a las 18:45; se declara un incendio en el **Laboratorio de Computación** del 1er piso.
 Debe dar la alarma, ayudar a otras personas, apagar lo que se pueda y llegar al **punto de encuentro del patio** antes de que el fuego y el humo lo impidan.
@@ -8,7 +10,7 @@ Parte de la base hecha en clase (`EvacuacionesClase`: controlador en primera per
 
 - Motor: **Unity 6000.4.9f1**, URP (Forward+), AI Navigation, Input System, Shader Graph, TextMesh Pro.
 - Escena principal: `Assets/Scenes/FICCT.unity`
-- Ejecutable Windows: se descarga desde **Releases** (`SimulacroFICCT-Windows.zip`), se descomprime y se abre `SimulacroFICCT.exe`.
+- Ejecutable Windows: se descarga desde [Releases → v1.0](https://github.com/perzivalh/simulacro-incendio-ficct/releases/tag/v1.0) (`SimulacroFICCT-Windows.zip`), se descomprime y se abre `SimulacroFICCT.exe`.
 - **Video del modo guiado (2–3 min):** ver la sección [Video](#video).
 
 ## Controles
