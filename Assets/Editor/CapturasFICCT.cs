@@ -16,6 +16,8 @@ public static class CapturasFICCT
         ("04_ingreso", new Vector3(-12.5f, 1.7f, 0.5f), new Vector3(0f, 6.5f, 8f)),
         ("05_aula_interior", new Vector3(30.2f, 8.9f, 13.2f), new Vector3(24f, 8.4f, 12f)),
         ("06_pasillo", new Vector3(44f, 5.3f, 8f), new Vector3(10f, 5f, 8f)),
+        ("07_ascensor_escalera", new Vector3(13.5f, 1.65f, 8.8f), new Vector3(9.5f, 1.4f, 4.5f)),
+        ("08_punta_completa", new Vector3(-16f, 3.2f, 8f), new Vector3(0f, 4.5f, 8f)),
     };
 
     [MenuItem("FICCT/Construir y capturar")]

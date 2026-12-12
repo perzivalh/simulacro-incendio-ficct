@@ -27,8 +27,10 @@ public static class ConstructorFICCT
     const float ALTO_PUERTA = 2.2f;
     const float ANCHO_PUERTA = 1.3f;
 
-    static readonly float[] DivSur = { 0, 8, 16, 24, 32, 40, 48 };
-    static readonly float[] DivNorte = { 6, 15, 24, 33, 42 };
+    static readonly float[] DivSur = { 0, 8, 11, 16, 24, 32, 40, 48 };   // 8..11 = pozo del ascensor
+    static readonly float[] DivNorte = { 0, 9, 15, 24, 33, 42 };        // 9..15 = escalera oeste
+    const float XESC = 9f;                                               // inicio de la caja de escalera oeste
+    const float ASC0 = 8.1f, ASC1 = 10.9f, ASCZ0 = 3.3f, ASCZ1 = 5.9f;   // pozo del ascensor
     const string ESCENA = "Assets/Scenes/FICCT.unity";
     const string GEN = "Assets/Generado";
 
@@ -89,6 +91,7 @@ public static class ConstructorFICCT
 
         GestorSimulacro gestor = Sistemas();
         ControladorPrimeraPersona jugador = Jugador(gestor);
+        ConstruirAscensor();
         Personas(gestor);
 
         surf.transform.SetAsLastSibling();
@@ -531,8 +534,12 @@ public static class ConstructorFICCT
             }
             else if (k < PISOS)
             {
-                CajaMM("Losa", tp, new Vector3(0, Y(k) - LOSA, 0), new Vector3(X1, Y(k), 10.8f), piso);
-                CajaMM("Losa", tp, new Vector3(6, Y(k) - LOSA, 10.8f), new Vector3(42, Y(k), Z1), piso);
+                CajaMM("Losa", tp, new Vector3(0, Y(k) - LOSA, 0), new Vector3(ASC0, Y(k), 10.8f), piso);
+                CajaMM("Losa", tp, new Vector3(ASC1, Y(k) - LOSA, 0), new Vector3(X1, Y(k), 10.8f), piso);
+                CajaMM("Losa", tp, new Vector3(ASC0, Y(k) - LOSA, 0), new Vector3(ASC1, Y(k), ASCZ0), piso);
+                CajaMM("Losa", tp, new Vector3(ASC0, Y(k) - LOSA, ASCZ1), new Vector3(ASC1, Y(k), 10.8f), piso);
+                CajaMM("Losa", tp, new Vector3(0, Y(k) - LOSA, 10.8f), new Vector3(XESC, Y(k), Z1), piso);
+                CajaMM("Losa", tp, new Vector3(XESC + 6f, Y(k) - LOSA, 10.8f), new Vector3(42, Y(k), Z1), piso);
                 // Franja de descanso entre escaleras (z 10..10.8) ya incluida en la primera losa.
             }
             else
@@ -542,8 +549,15 @@ public static class ConstructorFICCT
             if (k > 0)
             {
                 // Cielo raso bajo la losa
-                CajaMM("CieloRaso", tp, new Vector3(0.1f, Y(k) - LOSA - 0.02f, 0.1f), new Vector3(X1 - 0.1f, Y(k) - LOSA, k < PISOS ? 10.8f : Z1 - 0.1f), "CieloRaso", false);
-                if (k < PISOS) CajaMM("CieloRaso", tp, new Vector3(6, Y(k) - LOSA - 0.02f, 10.8f), new Vector3(42, Y(k) - LOSA, Z1 - 0.1f), "CieloRaso", false);
+                CajaMM("CieloRaso", tp, new Vector3(0.1f, Y(k) - LOSA - 0.02f, 0.1f), new Vector3(ASC0, Y(k) - LOSA, k < PISOS ? 10.8f : Z1 - 0.1f), "CieloRaso", false);
+                CajaMM("CieloRaso", tp, new Vector3(ASC1, Y(k) - LOSA - 0.02f, 0.1f), new Vector3(X1 - 0.1f, Y(k) - LOSA, k < PISOS ? 10.8f : Z1 - 0.1f), "CieloRaso", false);
+                CajaMM("CieloRaso", tp, new Vector3(ASC0, Y(k) - LOSA - 0.02f, 0.1f), new Vector3(ASC1, Y(k) - LOSA, ASCZ0), "CieloRaso", false);
+                CajaMM("CieloRaso", tp, new Vector3(ASC0, Y(k) - LOSA - 0.02f, ASCZ1), new Vector3(ASC1, Y(k) - LOSA, 10.8f), "CieloRaso", false);
+                if (k < PISOS)
+                {
+                    CajaMM("CieloRaso", tp, new Vector3(0.1f, Y(k) - LOSA - 0.02f, 10.8f), new Vector3(XESC, Y(k) - LOSA, Z1 - 0.1f), "CieloRaso", false);
+                    CajaMM("CieloRaso", tp, new Vector3(XESC + 6f, Y(k) - LOSA - 0.02f, 10.8f), new Vector3(42, Y(k) - LOSA, Z1 - 0.1f), "CieloRaso", false);
+                }
                 // Banda de hormigón en fachada (marca cada losa)
                 float yb0 = Y(k) - 0.42f, yb1 = Y(k) + 0.08f;
                 CajaMM("Banda", tp, new Vector3(-0.35f, yb0, -0.35f), new Vector3(X1 + 0.35f, yb1, -0.05f), "Revoque");
@@ -559,7 +573,7 @@ public static class ConstructorFICCT
             float y = Y(k), alto = H - LOSA;
             ParedesExteriores(tp, k, y, alto);
             ParedesInteriores(tp, k, y, alto);
-            Escalera(tp, 0f, k);
+            Escalera(tp, XESC, k);
             Escalera(tp, 42f, k);
         }
 
@@ -576,6 +590,7 @@ public static class ConstructorFICCT
             float a = DivSur[i], b = DivSur[i + 1];
             if (k == 0) continue;                       // planta baja: pared lisa, sin ventanas (detrás del pasillo de pilares)
             if (k == 1 && a < 8f) continue;             // tramo hueco de la esquina
+            if (a == 8f) continue;                      // pozo del ascensor: pared ciega
             // Una ventana por módulo, como en el Módulo 236 (grilla de aletas cada módulo).
             foreach (float c in CentrosModulo(a, b)) sur.Add(new Hueco(c - 0.68f, c + 0.68f, 0.95f, 2.75f, true));
         }
@@ -585,9 +600,14 @@ public static class ConstructorFICCT
 
         // Norte
         var norte = new List<Hueco>();
-        norte.Add(new Hueco(1.2f, 4.8f, 1.6f, 3.0f, true));   // escalera oeste
+        norte.Add(new Hueco(XESC + 1.2f, XESC + 4.8f, 1.6f, 3.0f, true));   // escalera oeste
+        if (k <= 1) norte.Add(new Hueco(-0.3f, XESC - 0.1f, 0f, alto));    // la esquina norte también es hueca
         for (int i = 0; i < DivNorte.Length - 1; i++)
+        {
+            if (DivNorte[i] == XESC) continue;
+            if (k <= 1 && DivNorte[i] == 0f) continue;
             foreach (float c in CentrosModulo(DivNorte[i], DivNorte[i + 1])) norte.Add(new Hueco(c - 0.68f, c + 0.68f, 0.95f, 2.75f, true));
+        }
         norte.Add(new Hueco(43.2f, 46.8f, 1.6f, 3.0f, true)); // escalera este
         MuroX(tp, "Fachada norte", Z1 + 0.1f, -0.2f, X1 + 0.2f, y, alto, 0.2f, "Pintura", Clonar(norte));
         MuroX(tp, "Revoque norte", Z1 + 0.25f, -0.3f, X1 + 0.3f, y, alto, 0.1f, "Revoque", Clonar(norte, false));
@@ -597,13 +617,8 @@ public static class ConstructorFICCT
         if (k <= 1)
         {
             // Frente vidriado ancho (planta baja: ingreso; 1er piso: detrás de la terraza)
-            if (k == 0) oeste.Add(new Hueco(0f, 9.7f, 0f, alto));        // INGRESO PRINCIPAL: hueco hacia la recepción y el pasillo
-            else
-            {
-                oeste.Add(new Hueco(0f, 5.9f, 0f, alto));                 // terraza que entra al fondo
-                oeste.Add(new Hueco(6.6f, 9.4f, 0f, 2.6f));               // puerta del pasillo a la terraza
-            }
-            oeste.Add(new Hueco(10.0f, 11.7f, 0.15f, 2.9f, true));
+            // Punta hueca de lado a lado: en PB la recepción/ingreso, en P1 la terraza.
+            oeste.Add(new Hueco(-0.1f, Z1 + 0.1f, 0f, alto));
         }
         // pisos 2+: la punta queda tapada por el volumen que vuela, sin ventana
         MuroZ(tp, "Fachada oeste", -0.1f, 0f, Z1, y, alto, 0.2f, "Pintura", Clonar(oeste));
@@ -656,6 +671,7 @@ public static class ConstructorFICCT
         {
             float a = DivSur[i], b = DivSur[i + 1];
             if (k == 0 && a >= 16 && b <= 32) continue;
+            if (a == 8f) { hs.Add(new Hueco(8.7f, 10.3f, 0, 2.35f)); continue; }   // puerta del ascensor
             hs.Add(new Hueco(b - 2.4f, b - 2.4f + ANCHO_PUERTA, 0, ALTO_PUERTA));
         }
         if (k == 0)
@@ -667,24 +683,27 @@ public static class ConstructorFICCT
         }
         else
         {
-            if (k == 1) hs.Add(new Hueco(0.6f, 4.9f, 0.3f, 2.6f, true));   // vidrio del pasillo hacia la terraza
-            MuroX(tp, "Pared pasillo sur", ZCs, 0.1f, X1 - 0.1f, y, alto, PARED, "Pintura", hs);
+            float xs0 = k == 1 ? 8f : 0.1f;   // en P1 la terraza se une al pasillo
+            MuroX(tp, "Pared pasillo sur", ZCs, xs0, X1 - 0.1f, y, alto, PARED, "Pintura", Filtrar(hs, xs0, X1));
         }
-        Zocalo(tp, ZCs + 0.11f, y, k == 0 ? new[] { (8f, 16f), (32f, X1 - 0.1f) } : new[] { (0.1f, X1 - 0.1f) }, hs, true);
+        Zocalo(tp, ZCs + 0.11f, y, k == 0 ? new[] { (8f, 16f), (32f, X1 - 0.1f) } : (k == 1 ? new[] { (8f, X1 - 0.1f) } : new[] { (0.1f, X1 - 0.1f) }), hs, true);
 
         // Pared norte del pasillo (z = 10): puertas de aulas norte + accesos a escaleras
         var hn = new List<Hueco>
         {
-            new Hueco(0.6f, 5.4f, 0, 2.6f),
+            new Hueco(XESC + 0.6f, XESC + 5.4f, 0, 2.6f),
             new Hueco(42.6f, 47.4f, 0, 2.6f)
         };
         for (int i = 0; i < DivNorte.Length - 1; i++)
         {
             float a = DivNorte[i];
+            if (a == XESC) continue;
+            if (k <= 1 && a == 0f) continue;
             hn.Add(new Hueco(a + 1.0f, a + 1.0f + ANCHO_PUERTA, 0, ALTO_PUERTA));
         }
-        MuroX(tp, "Pared pasillo norte", ZCn, 0.1f, X1 - 0.1f, y, alto, PARED, "Pintura", hn);
-        Zocalo(tp, ZCn - 0.11f, y, new[] { (0.1f, X1 - 0.1f) }, hn, false);
+        float xn0 = k <= 1 ? XESC : 0.1f;
+        MuroX(tp, "Pared pasillo norte", ZCn, xn0, X1 - 0.1f, y, alto, PARED, "Pintura", Filtrar(hn, xn0, X1));
+        Zocalo(tp, ZCn - 0.11f, y, new[] { (xn0, X1 - 0.1f) }, hn, false);
 
         // Divisiones entre aulas del sur
         for (int i = 1; i < DivSur.Length - 1; i++)
@@ -694,7 +713,7 @@ public static class ConstructorFICCT
             MuroZ(tp, "Division", x, 0.1f, ZCs - 0.1f, y, alto, PARED, "Pintura");
         }
         // Divisiones del norte (incluye paredes de las cajas de escalera en x=6 y x=42)
-        foreach (float x in DivNorte) MuroZ(tp, "Division", x, ZCn + 0.1f, Z1 - 0.1f, y, alto, PARED, "Pintura");
+        foreach (float x in DivNorte) if (x > 0f) MuroZ(tp, "Division", x, ZCn + 0.1f, Z1 - 0.1f, y, alto, PARED, "Pintura");
 
         // Marcos de puertas
         foreach (Hueco h in hs) Marco(tp, true, ZCs, h.a, h.b, y);
@@ -737,7 +756,7 @@ public static class ConstructorFICCT
     // Escalera de dos tramos con descanso, dentro de la caja x0..x0+6, z 10..16.
     static void Escalera(Transform tp, float x0, int k)
     {
-        Transform te = Grupo("Escalera " + (x0 < 1 ? "oeste" : "este"), tp);
+        Transform te = Grupo("Escalera " + (x0 < 24 ? "oeste" : "este"), tp);
         float y = Y(k);
         int pasos = 12;
         float huella = 0.3f, contra = 0.15f;
@@ -774,7 +793,7 @@ public static class ConstructorFICCT
         }
 
         // Número de piso pintado en la caja de escalera
-        Texto3D(te, $"PISO {k}", new Vector3(x0 + (x0 < 1 ? 0.12f : 5.88f), y + 2.4f, 12.4f), Quaternion.Euler(0, x0 < 1 ? -90 : 90, 0), 3.2f, new Color(0.15f, 0.35f, 0.25f), 3f);
+        Texto3D(te, $"PISO {k}", new Vector3(x0 + (x0 < 24 ? 0.12f : 5.88f), y + 2.4f, 12.4f), Quaternion.Euler(0, x0 < 24 ? -90 : 90, 0), 3.2f, new Color(0.15f, 0.35f, 0.25f), 3f);
     }
 
     static void Azotea()
@@ -816,11 +835,12 @@ public static class ConstructorFICCT
             float yA = x <= 8.01f ? Y(2) - 0.3f : Y(1) - 0.3f;
             CajaMM("Aleta sur", tf, new Vector3(x - 0.11f, yA, -0.9f), new Vector3(x + 0.11f, yTope, -0.3f), "Revoque");
         }
-        var divN = new List<float> { 0f, 3f, 6f };
-        divN.AddRange(DivNorte);
+        var divN = new List<float>(DivNorte);
         divN.Add(45f); divN.Add(48f);
         foreach (float x in LimitesModulo(divN.ToArray()))
-            CajaMM("Aleta norte", tf, new Vector3(x - 0.11f, 0f, Z1 + 0.3f), new Vector3(x + 0.11f, yTope, Z1 + 0.9f), "Revoque");
+            CajaMM("Aleta norte", tf, new Vector3(x - 0.11f, x <= XESC + 0.01f ? Y(2) - 0.3f : 0f, Z1 + 0.3f), new Vector3(x + 0.11f, yTope, Z1 + 0.9f), "Revoque");
+        for (float x = 0f; x <= XESC + 0.01f; x += 4.5f)
+            Caja("Pilar esquina norte", tf, new Vector3(x, (Y(2) - 0.3f) / 2f, Z1 + 0.6f), new Vector3(0.45f, Y(2) - 0.3f, 0.45f), "Revoque");
 
         // Pasillo abierto en planta baja a lo largo del lado sur: sin pared exterior, solo pilares.
         const float GAL = 2.8f;
@@ -881,7 +901,12 @@ public static class ConstructorFICCT
         for (float zb = 0.3f; zb < Z1 - 0.2f; zb += 0.25f)
             CajaMM("Baranda", tf, new Vector3(xf + 0.06f, Y(1), zb - 0.02f), new Vector3(xf + 0.1f, Y(1) + 0.95f, zb + 0.02f), "MetalOscuro", false);
         Caja("Limite baranda", tf, new Vector3(xf + 0.08f, Y(1) + 0.6f, Z1 / 2f), new Vector3(0.1f, 1.2f, Z1), "MetalOscuro").GetComponent<MeshRenderer>().enabled = false;
-        Caja("Muro costado", tf, new Vector3(xf / 2f, Y(1) + 0.6f, Z1 - 0.05f), new Vector3(-xf, 1.2f, 0.1f), "Revoque");
+        // Baranda norte de la terraza (de punta a punta, hasta la escalera)
+        CajaMM("Pasamanos", tf, new Vector3(xf, Y(1) + 0.95f, Z1 + 0.04f), new Vector3(XESC, Y(1) + 1.04f, Z1 + 0.16f), "Madera", false);
+        CajaMM("Baranda", tf, new Vector3(xf, Y(1) + 0.45f, Z1 + 0.08f), new Vector3(XESC, Y(1) + 0.5f, Z1 + 0.13f), "MetalOscuro", false);
+        for (float xb3 = xf + 0.2f; xb3 < XESC; xb3 += 0.25f)
+            CajaMM("Baranda", tf, new Vector3(xb3 - 0.02f, Y(1), Z1 + 0.09f), new Vector3(xb3 + 0.02f, Y(1) + 0.95f, Z1 + 0.13f), "MetalOscuro", false);
+        Caja("Limite baranda", tf, new Vector3((xf + XESC) / 2f, Y(1) + 0.6f, Z1 + 0.1f), new Vector3(XESC - xf, 1.2f, 0.1f), "MetalOscuro").GetComponent<MeshRenderer>().enabled = false;
         // Baranda sur de la terraza (la terraza dobla la esquina hasta x = 8)
         CajaMM("Pasamanos", tf, new Vector3(xf, Y(1) + 0.95f, -0.16f), new Vector3(8f, Y(1) + 1.04f, -0.04f), "Madera", false);
         CajaMM("Baranda", tf, new Vector3(xf, Y(1) + 0.45f, -0.13f), new Vector3(8f, Y(1) + 0.5f, -0.08f), "MetalOscuro", false);
@@ -990,6 +1015,7 @@ public static class ConstructorFICCT
                 float a = DivSur[i], b = DivSur[i + 1];
                 if (k == 0 && a >= 16 && b <= 32) continue;
                 if (k <= 1 && a < 8f) continue;   // esquina hueca: recepción (PB) y terraza (P1)
+                if (a == 8f) continue;            // pozo del ascensor
                 string n = NombreAmbiente(k, true, i, a);
                 ambientes.Add(new Ambiente_ { x0 = a, x1 = b, z0 = 0, z1 = ZCs, k = k, nombre = n, sur = true });
                 Cartel(tp, n, new Vector3(b - 2.4f - 0.55f, y + 1.7f, ZCs + 0.13f), Quaternion.Euler(0, 180, 0));
@@ -1000,6 +1026,8 @@ public static class ConstructorFICCT
             for (int i = 0; i < DivNorte.Length - 1; i++)
             {
                 float a = DivNorte[i], b = DivNorte[i + 1];
+                if (a == XESC) continue;                 // caja de escalera
+                if (k <= 1 && a == 0f) continue;         // esquina hueca
                 string n = NombreAmbiente(k, false, i, a);
                 ambientes.Add(new Ambiente_ { x0 = a, x1 = b, z0 = ZCn, z1 = Z1, k = k, nombre = n, sur = false });
                 Cartel(tp, n, new Vector3(a + 1.0f + ANCHO_PUERTA + 0.55f, y + 1.7f, ZCn - 0.13f), Quaternion.identity);
@@ -1376,7 +1404,7 @@ public static class ConstructorFICCT
             lucesNormales.Add(Luz(tp, "Luz escalera", new Vector3(45f, techo - 0.4f, 15f), calida, 1.8f, 7f));
 
             // Luces de emergencia (bloques autónomos blancos sobre accesos de escalera y a mitad del pasillo)
-            Vector3[] em = { new Vector3(3f, Y(k) + 2.75f, 9.85f), new Vector3(45f, Y(k) + 2.75f, 9.85f), new Vector3(24f, Y(k) + 2.75f, 6.15f) };
+            Vector3[] em = { new Vector3(XESC + 3f, Y(k) + 2.75f, 9.85f), new Vector3(45f, Y(k) + 2.75f, 9.85f), new Vector3(24f, Y(k) + 2.75f, 6.15f) };
             foreach (Vector3 p in em)
             {
                 Caja("Bloque emergencia", tp, p, new Vector3(0.35f, 0.1f, 0.08f), "LuzEmergencia", false);
@@ -1467,23 +1495,23 @@ public static class ConstructorFICCT
             if (k == 0)
             {
                 // Planta baja: mitad oeste → salida principal (hall); mitad este → salida de emergencia.
-                Senal(new Vector3(8f, y, ZCn - 0.13f), Vector3.back, Vector3.left, true);
+                Senal(new Vector3(17f, y, ZCn - 0.13f), Vector3.back, Vector3.left, true);
                 Senal(new Vector3(40f, y, ZCn - 0.13f), Vector3.back, Vector3.right, false, "SALIDA DE EMERGENCIA");
                 Senal(new Vector3(36f, y, ZCs + 0.13f), Vector3.forward, Vector3.right, false, "SALIDA DE EMERGENCIA");
-                Senal(new Vector3(0.25f, 2.6f, 8f), Vector3.right, Vector3.left, true, "SALIDA");
+                Senal(new Vector3(5f, 3.0f, 8f), Vector3.right, Vector3.left, true, "SALIDA");
                 Senal(new Vector3(47.85f, 2.75f, 8f), Vector3.left, Vector3.right, false, "SALIDA DE EMERGENCIA");
                 Senal(new Vector3(20f, y, ZCn - 0.13f), Vector3.back, Vector3.left, true);
             }
             else
             {
                 // Pisos superiores: hacia la escalera más cercana
-                Senal(new Vector3(12f, y, ZCn - 0.13f), Vector3.back, Vector3.left, false, "SALIDA");
+                Senal(new Vector3(17f, y, ZCn - 0.13f), Vector3.back, Vector3.left, false, "SALIDA");
                 Senal(new Vector3(36f, y, ZCn - 0.13f), Vector3.back, Vector3.right, false, "SALIDA");
                 Senal(new Vector3(18f, y, ZCs + 0.13f), Vector3.forward, Vector3.left, false, "SALIDA");
                 Senal(new Vector3(30f, y, ZCs + 0.13f), Vector3.forward, Vector3.right, false, "SALIDA");
             }
             // Sobre los accesos a las escaleras
-            Senal(new Vector3(3f, Y(k) + 2.8f, ZCn - 0.13f), Vector3.back, Vector3.left, false, "ESCALERA");
+            Senal(new Vector3(XESC + 3f, Y(k) + 2.8f, ZCn - 0.13f), Vector3.back, Vector3.left, false, "ESCALERA");
             Senal(new Vector3(45f, Y(k) + 2.8f, ZCn - 0.13f), Vector3.back, Vector3.right, false, "ESCALERA");
         }
     }
@@ -1491,6 +1519,59 @@ public static class ConstructorFICCT
     // =====================================================================
     // NavMesh
     // =====================================================================
+
+    // Ascensor funcional frente a la escalera oeste (se crea después del horneado: no es caminable por la IA).
+    static void ConstruirAscensor()
+    {
+        Transform t = Grupo("Ascensor", null);
+        float cx = (ASC0 + ASC1) / 2f, cz = (ASCZ0 + ASCZ1) / 2f;
+        GameObject cab = new GameObject("Cabina");
+        cab.transform.SetParent(t, false);
+        cab.transform.position = new Vector3(cx, 0f, cz);
+        Transform c = cab.transform;
+        Vector3 P(float x, float y, float z) => new Vector3(cx + x, y, cz + z);
+        Caja("Piso cabina", c, P(0, -0.06f, 0), new Vector3(2.7f, 0.12f, 2.5f), "Granito", true, false);
+        Caja("Techo cabina", c, P(0, 2.5f, 0), new Vector3(2.7f, 0.08f, 2.5f), "Aluminio", true, false);
+        Caja("Fondo cabina", c, P(0, 1.25f, -1.22f), new Vector3(2.7f, 2.5f, 0.06f), "Aluminio", true, false);
+        Caja("Lado cabina", c, P(-1.32f, 1.25f, 0), new Vector3(0.06f, 2.5f, 2.5f), "Aluminio", true, false);
+        Caja("Lado cabina", c, P(1.32f, 1.25f, 0), new Vector3(0.06f, 2.5f, 2.5f), "Aluminio", true, false);
+        Caja("Espejo", c, P(0, 1.4f, -1.18f), new Vector3(1.6f, 1.2f, 0.02f), "Vidrio", false, false);
+        Caja("Pasamanos cabina", c, P(0, 0.95f, -1.13f), new Vector3(2.3f, 0.05f, 0.05f), "MetalOscuro", false, false);
+        Luz(c, "Luz cabina", P(0, 2.35f, 0), new Color(1f, 0.95f, 0.85f), 1.4f, 4f);
+        // Panel interior
+        Caja("Panel", c, P(1.28f, 1.3f, 0.75f), new Vector3(0.03f, 0.7f, 0.3f), "MetalOscuro", false, false);
+        GameObject bi = Caja("Boton interior", c, P(1.26f, 1.15f, 0.75f), new Vector3(0.02f, 0.1f, 0.1f), "Blanco", false, false);
+        var indicadores = new List<TextMeshPro>();
+        indicadores.Add(Texto3D(c, "0", P(1.25f, 1.5f, 0.75f), Quaternion.Euler(0, -90, 0), 1.2f, new Color(1f, 0.75f, 0.2f), 0.3f, FontStyles.Bold));
+
+        Ascensor asc = t.gameObject.AddComponent<Ascensor>();
+        asc.cabina = c;
+        asc.alturas = new float[PISOS];
+        asc.puertasPiso = new Transform[PISOS];
+        for (int k = 0; k < PISOS; k++)
+        {
+            float y = Y(k);
+            asc.alturas[k] = y;
+            // Puerta corrediza de piso (lado pasillo)
+            GameObject hoja = Caja($"Puerta ascensor {k}", t, new Vector3(9.5f, y + 1.175f, ZCs + 0.14f), new Vector3(1.62f, 2.35f, 0.05f), "Aluminio", true, false);
+            asc.puertasPiso[k] = hoja.transform;
+            CajaMM("Marco ascensor", t, new Vector3(8.55f, y, ZCs + 0.1f), new Vector3(8.7f, y + 2.5f, ZCs + 0.2f), "MetalOscuro", false);
+            CajaMM("Marco ascensor", t, new Vector3(10.3f, y, ZCs + 0.1f), new Vector3(10.45f, y + 2.5f, ZCs + 0.2f), "MetalOscuro", false);
+            CajaMM("Marco ascensor", t, new Vector3(8.55f, y + 2.35f, ZCs + 0.1f), new Vector3(10.45f, y + 2.5f, ZCs + 0.2f), "MetalOscuro", false);
+            indicadores.Add(Texto3D(t, "0", new Vector3(9.5f, y + 2.75f, ZCs + 0.13f), Quaternion.Euler(0, 180, 0), 2.2f, new Color(1f, 0.75f, 0.2f), 0.6f, FontStyles.Bold));
+            Texto3D(t, "ASCENSOR", new Vector3(9.5f, y + 3.05f, ZCs + 0.13f), Quaternion.Euler(0, 180, 0), 1.1f, Color.white, 1.6f, FontStyles.Bold);
+            // Botón de llamada
+            Caja("Placa llamada", t, new Vector3(10.8f, y + 1.2f, ZCs + 0.13f), new Vector3(0.14f, 0.26f, 0.02f), "MetalOscuro", false, false);
+            GameObject bl = Caja("Boton llamada", t, new Vector3(10.8f, y + 1.2f, ZCs + 0.15f), new Vector3(0.07f, 0.07f, 0.02f), "Blanco", false, false);
+            BotonAscensor b = bl.AddComponent<BotonAscensor>();
+            b.ascensor = asc; b.piso = k;
+            Texto3D(t, "EN CASO DE INCENDIO\nNO USE EL ASCENSOR", new Vector3(11.55f, y + 1.25f, ZCs + 0.13f), Quaternion.Euler(0, 180, 0), 0.45f, new Color(0.85f, 0.1f, 0.05f), 0.9f, FontStyles.Bold);
+        }
+        BotonAscensor bin = bi.AddComponent<BotonAscensor>();
+        bin.ascensor = asc; bin.interior = true;
+        asc.indicadores = indicadores.ToArray();
+        asc.zonaCabinaCentro = new Vector3(0f, 1.1f, 0f);
+    }
 
     static NavMeshSurface HornearNavMesh()
     {
@@ -1600,7 +1681,7 @@ public static class ConstructorFICCT
         PF("Pasillo 1 lab", new Vector3(20.5f, y1, 9.3f), 26f, false, "Se ve fuego en el pasillo del 1er piso", 45f);
         PF("Pasillo 2 extintor", new Vector3(29.5f, y2, 6.9f), 34f, false, "¡Fuego en el pasillo del 2do piso! Hay un extintor cerca", 50f);
         PF("Pasillo 1 oeste", new Vector3(11.5f, y1, 9.3f), 62f, true, "El fuego se extiende por el 1er piso");
-        PF("Aula 2 oeste", new Vector3(12.5f, y2, 13.5f), 80f, false, "", 40f);
+        PF("Aula 2 oeste", new Vector3(19.5f, y2, 13.5f), 80f, false, "", 40f);
         PF("Pasillo 3", new Vector3(22f, y3, 6.8f), 98f, false, "Hay fuego también en el 3er piso", 40f);
         PF("Pasillo 1 este", new Vector3(29f, y1, 6.8f), 118f, true);
         PF("Pasillo 2 este", new Vector3(36.5f, y2, 9.3f), 140f, true, "El 2do piso se vuelve intransitable");
@@ -1865,7 +1946,7 @@ public static class ConstructorFICCT
         bool usarOeste = rnd.NextDouble() < 0.7 ? oesteCerca : !oesteCerca;
         if (k > 0)
         {
-            ruta.Add(Muestrear(new Vector3(usarOeste ? 4.5f : 46.5f, Y(k), 10.4f)));
+            ruta.Add(Muestrear(new Vector3(usarOeste ? XESC + 3f : 46.5f, Y(k), 10.4f)));
         }
         bool porEmergencia = (!usarOeste && rnd.NextDouble() < 0.6) || (k == 0 && inicio.x > 34f);
         if (porEmergencia) ruta.Add(Muestrear(new Vector3(50.5f, 0f, 8f)));
