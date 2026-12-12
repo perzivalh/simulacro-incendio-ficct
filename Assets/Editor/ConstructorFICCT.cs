@@ -574,18 +574,12 @@ public static class ConstructorFICCT
         for (int i = 0; i < DivSur.Length - 1; i++)
         {
             float a = DivSur[i], b = DivSur[i + 1];
-            if (k == 0 && a >= 16 && b <= 32)
-            {
-                continue;
-            }
+            if (k == 0) continue;                       // planta baja: pared lisa, sin ventanas (detrás del pasillo de pilares)
+            if (k == 1 && a < 8f) continue;             // tramo hueco de la esquina
             // Una ventana por módulo, como en el Módulo 236 (grilla de aletas cada módulo).
             foreach (float c in CentrosModulo(a, b)) sur.Add(new Hueco(c - 0.68f, c + 0.68f, 0.95f, 2.75f, true));
         }
-        if (k == 0)
-        {
-            // Hall: vidriado con la puerta principal (21..27) abierta
-            foreach (float c in CentrosModulo(16f, 32f)) sur.Add(new Hueco(c - 0.68f, c + 0.68f, 0.3f, 2.75f, true));
-        }
+        if (k <= 1) sur.Add(new Hueco(-0.3f, 7.9f, 0f, alto));   // esquina hueca: solo pilares
         MuroX(tp, "Fachada sur", -0.1f, -0.2f, X1 + 0.2f, y, alto, 0.2f, "Pintura", Clonar(sur));
         MuroX(tp, "Revoque sur", -0.25f, -0.3f, X1 + 0.3f, y, alto, 0.1f, "Revoque", Clonar(sur, false));
 
@@ -603,9 +597,12 @@ public static class ConstructorFICCT
         if (k <= 1)
         {
             // Frente vidriado ancho (planta baja: ingreso; 1er piso: detrás de la terraza)
-            if (k == 0) oeste.Add(new Hueco(6.3f, 9.7f, 0f, 2.9f));      // INGRESO PRINCIPAL (lado angosto)
-            else oeste.Add(new Hueco(6.6f, 9.4f, 0f, 2.6f));             // puerta a la terraza abierta
-            oeste.Add(new Hueco(4.3f, 6.0f, 0.15f, 2.9f, true));
+            if (k == 0) oeste.Add(new Hueco(0f, 9.7f, 0f, alto));        // INGRESO PRINCIPAL: hueco hacia la recepción y el pasillo
+            else
+            {
+                oeste.Add(new Hueco(0f, 5.9f, 0f, alto));                 // terraza que entra al fondo
+                oeste.Add(new Hueco(6.6f, 9.4f, 0f, 2.6f));               // puerta del pasillo a la terraza
+            }
             oeste.Add(new Hueco(10.0f, 11.7f, 0.15f, 2.9f, true));
         }
         // pisos 2+: la punta queda tapada por el volumen que vuela, sin ventana
@@ -664,15 +661,16 @@ public static class ConstructorFICCT
         if (k == 0)
         {
             // Hall abierto al pasillo
-            MuroX(tp, "Pared pasillo sur", ZCs, 0.1f, 16f, y, alto, PARED, "Pintura", Filtrar(hs, 0.1f, 16f));
+            MuroX(tp, "Pared pasillo sur", ZCs, 8f, 16f, y, alto, PARED, "Pintura", Filtrar(hs, 8f, 16f));
             MuroX(tp, "Pared pasillo sur", ZCs, 32f, X1 - 0.1f, y, alto, PARED, "Pintura", Filtrar(hs, 32f, X1));
             Caja("Columna", tp, new Vector3(24f, y + alto * 0.5f, ZCs), new Vector3(0.45f, alto, 0.45f), "Concreto");
         }
         else
         {
+            if (k == 1) hs.Add(new Hueco(0.6f, 4.9f, 0.3f, 2.6f, true));   // vidrio del pasillo hacia la terraza
             MuroX(tp, "Pared pasillo sur", ZCs, 0.1f, X1 - 0.1f, y, alto, PARED, "Pintura", hs);
         }
-        Zocalo(tp, ZCs + 0.11f, y, k == 0 ? new[] { (0.1f, 16f), (32f, X1 - 0.1f) } : new[] { (0.1f, X1 - 0.1f) }, hs, true);
+        Zocalo(tp, ZCs + 0.11f, y, k == 0 ? new[] { (8f, 16f), (32f, X1 - 0.1f) } : new[] { (0.1f, X1 - 0.1f) }, hs, true);
 
         // Pared norte del pasillo (z = 10): puertas de aulas norte + accesos a escaleras
         var hn = new List<Hueco>
@@ -815,7 +813,8 @@ public static class ConstructorFICCT
         float yTope = Y(PISOS) - 0.5f;
         foreach (float x in LimitesModulo(DivSur))
         {
-            CajaMM("Aleta sur", tf, new Vector3(x - 0.11f, Y(1) - 0.3f, -0.9f), new Vector3(x + 0.11f, yTope, -0.3f), "Revoque");
+            float yA = x <= 8.01f ? Y(2) - 0.3f : Y(1) - 0.3f;
+            CajaMM("Aleta sur", tf, new Vector3(x - 0.11f, yA, -0.9f), new Vector3(x + 0.11f, yTope, -0.3f), "Revoque");
         }
         var divN = new List<float> { 0f, 3f, 6f };
         divN.AddRange(DivNorte);
@@ -839,7 +838,7 @@ public static class ConstructorFICCT
             int n = 0;
             for (int i = 0; i < DivSur.Length - 1; i++)
                 foreach (float c in CentrosModulo(DivSur[i], DivSur[i + 1]))
-                    if ((n++ + k) % 3 == 0)
+                    if ((n++ + k) % 3 == 0 && !(k == 1 && c < 8f))
                     {
                         CajaMM("Aire exterior", tf, new Vector3(c - 0.42f, Y(k) + 0.25f, -0.78f), new Vector3(c + 0.42f, Y(k) + 0.8f, -0.32f), "AireExterior", false);
                         CajaMM("Rejilla", tf, new Vector3(c - 0.3f, Y(k) + 0.33f, -0.79f), new Vector3(c + 0.3f, Y(k) + 0.72f, -0.775f), "MetalOscuro", false);
@@ -882,8 +881,13 @@ public static class ConstructorFICCT
         for (float zb = 0.3f; zb < Z1 - 0.2f; zb += 0.25f)
             CajaMM("Baranda", tf, new Vector3(xf + 0.06f, Y(1), zb - 0.02f), new Vector3(xf + 0.1f, Y(1) + 0.95f, zb + 0.02f), "MetalOscuro", false);
         Caja("Limite baranda", tf, new Vector3(xf + 0.08f, Y(1) + 0.6f, Z1 / 2f), new Vector3(0.1f, 1.2f, Z1), "MetalOscuro").GetComponent<MeshRenderer>().enabled = false;
-        foreach (float zl in new[] { 0.05f, Z1 - 0.05f })   // costados de la terraza cerrados (no se cae nadie)
-            Caja("Muro costado", tf, new Vector3(xf / 2f, Y(1) + 0.6f, zl), new Vector3(-xf, 1.2f, 0.1f), "Revoque");
+        Caja("Muro costado", tf, new Vector3(xf / 2f, Y(1) + 0.6f, Z1 - 0.05f), new Vector3(-xf, 1.2f, 0.1f), "Revoque");
+        // Baranda sur de la terraza (la terraza dobla la esquina hasta x = 8)
+        CajaMM("Pasamanos", tf, new Vector3(xf, Y(1) + 0.95f, -0.16f), new Vector3(8f, Y(1) + 1.04f, -0.04f), "Madera", false);
+        CajaMM("Baranda", tf, new Vector3(xf, Y(1) + 0.45f, -0.13f), new Vector3(8f, Y(1) + 0.5f, -0.08f), "MetalOscuro", false);
+        for (float xb2 = xf + 0.2f; xb2 < 8f; xb2 += 0.25f)
+            CajaMM("Baranda", tf, new Vector3(xb2 - 0.02f, Y(1), -0.13f), new Vector3(xb2 + 0.02f, Y(1) + 0.95f, -0.09f), "MetalOscuro", false);
+        Caja("Limite baranda", tf, new Vector3((xf + 8f) / 2f, Y(1) + 0.6f, -0.1f), new Vector3(8f - xf, 1.2f, 0.1f), "MetalOscuro").GetComponent<MeshRenderer>().enabled = false;
         // Techo de la terraza = fondo del volumen que vuela, con lámparas
         CajaMM("Cielo terraza", tf, new Vector3(xf, Y(2) - LOSA - 0.03f, 0.05f), new Vector3(0f, Y(2) - LOSA, Z1 - 0.05f), "Revoque", false);
         for (int i = 0; i < 4; i++)
@@ -892,8 +896,10 @@ public static class ConstructorFICCT
         Caja("Banca terraza", tf, new Vector3(-0.7f, Y(1) + 0.23f, 3.0f), new Vector3(0.45f, 0.45f, 1.8f), "Madera");
         Caja("Banca terraza", tf, new Vector3(-0.7f, Y(1) + 0.23f, 13.0f), new Vector3(0.45f, 0.45f, 1.8f), "Madera");
         // Planta baja: a la derecha de la entrada (lado sur), bancos sin respaldo; a la izquierda, aires acondicionados
-        for (int i = 0; i < 3; i++)
-            Caja("Banco sin respaldo", tf, new Vector3(-1.6f, 0.23f, 1.2f + i * 1.6f), new Vector3(0.45f, 0.45f, 1.2f), "MaderaClara");
+        // Recepción honda con varias filas de asientos sin respaldo
+        for (int fila = 0; fila < 4; fila++)
+            foreach (float zc in new[] { 1.6f, 4.0f })
+                Caja("Banco sin respaldo", tf, new Vector3(1.4f + fila * 1.6f, 0.23f, zc), new Vector3(0.42f, 0.45f, 1.9f), "MaderaClara");
         foreach (float za in new[] { 12.6f, 14.4f })
         {
             CajaMM("Aire ingreso", tf, new Vector3(-0.75f, 2.3f, za - 0.45f), new Vector3(-0.3f, 2.85f, za + 0.45f), "AireExterior", false);
@@ -922,13 +928,13 @@ public static class ConstructorFICCT
         Quaternion haciaOeste = Quaternion.Euler(0, 90, 0);
         Texto3D(tf, "FACULTAD DE INGENIERÍA EN CIENCIAS DE LA COMPUTACIÓN Y TELECOMUNICACIONES", new Vector3(-3.36f, H - LOSA - 0.12f, 8f), haciaOeste, 1.25f, new Color(0.15f, 0.2f, 0.3f), 7.6f, FontStyles.Bold);
 
-        // Pilar gris con el número del módulo, junto al ingreso.
-        CajaMM("Pilar 236", tf, new Vector3(-6.2f, 0f, 1.0f), new Vector3(-5.2f, 4.2f, 2.4f), "Grafito");
-        Texto3D(tf, "236", new Vector3(-6.23f, 3.4f, 1.7f), haciaOeste, 7f, Color.white, 3f, FontStyles.Bold);
-        Primitiva(PrimitiveType.Cylinder, "Escudo FICCT aro", tf, new Vector3(-6.22f, 1.9f, 1.7f), new Vector3(1.2f, 0.02f, 1.2f), "Blanco", Quaternion.Euler(0, 0, 90));
-        Primitiva(PrimitiveType.Cylinder, "Escudo FICCT", tf, new Vector3(-6.24f, 1.9f, 1.7f), new Vector3(1.05f, 0.02f, 1.05f), "AzulUAGRM", Quaternion.Euler(0, 0, 90));
-        Primitiva(PrimitiveType.Cube, "Cruz", tf, new Vector3(-6.27f, 1.9f, 1.7f), new Vector3(0.02f, 0.5f, 0.12f), "Blanco");
-        Primitiva(PrimitiveType.Cube, "Cruz", tf, new Vector3(-6.27f, 1.95f, 1.7f), new Vector3(0.02f, 0.12f, 0.38f), "Blanco");
+        // "236" y el escudo pintados en el pilar gris grande de la esquina derecha del ingreso.
+        float xp236 = -PROF - 0.83f, zp236 = -0.1f;
+        Texto3D(tf, "236", new Vector3(xp236, 4.6f, zp236), haciaOeste, 8f, Color.white, 1.8f, FontStyles.Bold);
+        Primitiva(PrimitiveType.Cylinder, "Escudo FICCT aro", tf, new Vector3(xp236 + 0.01f, 2.9f, zp236), new Vector3(1.25f, 0.01f, 1.25f), "Blanco", Quaternion.Euler(0, 0, 90));
+        Primitiva(PrimitiveType.Cylinder, "Escudo FICCT", tf, new Vector3(xp236, 2.9f, zp236), new Vector3(1.1f, 0.01f, 1.1f), "AzulUAGRM", Quaternion.Euler(0, 0, 90));
+        Primitiva(PrimitiveType.Cube, "Cruz", tf, new Vector3(xp236 - 0.01f, 2.9f, zp236), new Vector3(0.01f, 0.5f, 0.12f), "Blanco");
+        Primitiva(PrimitiveType.Cube, "Cruz", tf, new Vector3(xp236 - 0.01f, 2.95f, zp236), new Vector3(0.01f, 0.12f, 0.38f), "Blanco");
 
 
         // Rótulos
@@ -983,6 +989,7 @@ public static class ConstructorFICCT
             {
                 float a = DivSur[i], b = DivSur[i + 1];
                 if (k == 0 && a >= 16 && b <= 32) continue;
+                if (k <= 1 && a < 8f) continue;   // esquina hueca: recepción (PB) y terraza (P1)
                 string n = NombreAmbiente(k, true, i, a);
                 ambientes.Add(new Ambiente_ { x0 = a, x1 = b, z0 = 0, z1 = ZCs, k = k, nombre = n, sur = true });
                 Cartel(tp, n, new Vector3(b - 2.4f - 0.55f, y + 1.7f, ZCs + 0.13f), Quaternion.Euler(0, 180, 0));
@@ -1641,7 +1648,7 @@ public static class ConstructorFICCT
         // Derrumbe sobre la salida principal (ruta bloqueada)
         GameObject der = new GameObject("Derrumbe salida principal");
         der.transform.SetParent(t, false);
-        der.transform.position = new Vector3(2.2f, 0f, 8f);
+        der.transform.position = new Vector3(10.8f, 0f, 8f);
         Derrumbe d = der.AddComponent<Derrumbe>();
         GameObject dob = new GameObject("Obstaculo derrumbe");
         dob.transform.SetParent(der.transform, false);
